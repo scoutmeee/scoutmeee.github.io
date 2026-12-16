@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ScoutMeee. — Osservazione Giocatori & Match Analysis</title>
-    <meta name="description" content="Piattaforma di scouting calcistico per schede giocatori, gruppi staff, radar chart, confronto e match analysis." />
+    <meta name="description" content="Piattaforma di scouting calcistico per schede giocatori, gruppi staff, radar chart, confronto, database squadre e campionati e match analysis." />
     <link rel="canonical" href="https://scoutmeee.github.io/" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1550318820549395"
          crossorigin="anonymous"></script>
@@ -468,6 +468,7 @@
             align-items: center;
             gap: 0.6rem;
             margin-top: 0.45rem;
+            flex-wrap: wrap;
         }
         .team-logo-preview {
             width: 34px;
@@ -485,6 +486,19 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+        .flag-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.32rem;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-hover);
+            padding: 0.14rem 0.45rem;
+            border-radius: 5px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #f3f6f3;
+            flex-shrink: 0;
         }
         .official-rating-box {
             width: 86px;
@@ -519,6 +533,8 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0.5rem;
             margin-bottom: 0.9rem;
         }
         .cat-head h2 {
@@ -706,7 +722,7 @@
             border-radius: 10px;
             padding: 0.85rem 1.1rem;
             display: grid;
-            grid-template-columns: minmax(240px, 1.7fr) repeat(5, minmax(95px, 1fr)) 62px;
+            grid-template-columns: minmax(250px, 1.8fr) repeat(5, minmax(95px, 1fr)) 62px;
             align-items: center;
             gap: 0.85rem;
             cursor: pointer;
@@ -749,6 +765,7 @@
             align-items: center;
             gap: 0.42rem;
             min-width: 0;
+            flex-wrap: wrap;
         }
         .p-name-text {
             font-weight: 700;
@@ -780,10 +797,8 @@
             gap: 0.4rem;
             font-size: 0.76rem;
             color: var(--muted);
-            margin-top: 0.15rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            margin-top: 0.18rem;
+            flex-wrap: wrap;
         }
         .star-btn {
             background: none;
@@ -912,6 +927,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
         }
         .pitch-box {
             position: relative;
@@ -941,6 +958,21 @@
         .folder-card:hover {
             border-color: var(--cyan);
             background: #102026;
+        }
+        .db-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 0.85rem;
+        }
+        .db-item-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
         }
         .activity-item, .member-item {
             display: flex;
@@ -1069,12 +1101,60 @@
     <script type="text/babel">
         const { useState, useEffect, useMemo } = React;
         const DEFAULT_SPACE_ID = "staff-principale";
+
         const ITALIAN_REGIONS = [
             "Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagna",
             "Friuli-Venezia Giulia", "Lazio", "Liguria", "Lombardia", "Marche",
             "Molise", "Piemonte", "Puglia", "Sardegna", "Sicilia",
             "Toscana", "Trentino-Alto Adige", "Umbria", "Valle d'Aosta", "Veneto"
         ];
+
+        // Paesi esteri & Italia con bandiera e campionati predefiniti
+        const WORLD_COUNTRIES = [
+            { name: "Italia", flag: "🇮🇹", leagues: ["Serie A", "Serie B", "Serie C", "Primavera 1"] },
+            { name: "Portogallo", flag: "🇵🇹", leagues: ["Liga Portugal", "Liga Portugal 2"] },
+            { name: "Arabia Saudita", flag: "🇸🇦", leagues: ["Saudi Pro League", "Saudi First Division"] },
+            { name: "Spagna", flag: "🇪🇸", leagues: ["LaLiga", "LaLiga Hypermotion"] },
+            { name: "Inghilterra", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", leagues: ["Premier League", "Championship", "League One"] },
+            { name: "Francia", flag: "🇫🇷", leagues: ["Ligue 1", "Ligue 2"] },
+            { name: "Germania", flag: "🇩🇪", leagues: ["Bundesliga", "2. Bundesliga"] },
+            { name: "Brasile", flag: "🇧🇷", leagues: ["Brasileirão Série A", "Série B"] },
+            { name: "Argentina", flag: "🇦🇷", leagues: ["Liga Profesional", "Primera Nacional"] },
+            { name: "Paesi Bassi", flag: "🇳🇱", leagues: ["Eredivisie", "Eerste Divisie"] },
+            { name: "Belgio", flag: "🇧🇪", leagues: ["Pro League", "Challenger Pro League"] },
+            { name: "Turchia", flag: "🇹🇷", leagues: ["Süper Lig", "1. Lig"] },
+            { name: "Stati Uniti", flag: "🇺🇸", leagues: ["Major League Soccer (MLS)"] },
+            { name: "Croazia", flag: "🇭🇷", leagues: ["HNL"] },
+            { name: "Svizzera", flag: "🇨🇭", leagues: ["Super League"] },
+            { name: "Austria", flag: "🇦🇹", leagues: ["Bundesliga Austria"] },
+            { name: "Danimarca", flag: "🇩🇰", leagues: ["Superliga"] },
+            { name: "Svezia", flag: "🇸🇪", leagues: ["Allsvenskan"] },
+            { name: "Norvegia", flag: "🇳🇴", leagues: ["Eliteserien"] },
+            { name: "Polonia", flag: "🇵🇱", leagues: ["Ekstraklasa"] },
+            { name: "Marocco", flag: "🇲🇦", leagues: ["Botola Pro"] },
+            { name: "Giappone", flag: "🇯🇵", leagues: ["J1 League"] },
+            { name: "Corea del Sud", flag: "🇰🇷", resignFlag: "🇰🇷", leagues: ["K League 1"] },
+            { name: "Uruguay", flag: "🇺🇾", leagues: ["Primera División"] },
+            { name: "Colombia", flag: "🇨🇴", leagues: ["Categoría Primera A"] },
+            { name: "Messico", flag: "🇲🇽", leagues: ["Liga MX"] },
+            { name: "Altro Paese", flag: "🌍", leagues: ["Campionato Estero"] }
+        ];
+
+        function getCountryFlag(countryName = "") {
+            const clean = (countryName || "").trim().toLowerCase();
+            if (!clean) return "";
+            const found = WORLD_COUNTRIES.find(c => c.name.toLowerCase() === clean);
+            if (found) return found.flag;
+            const aliases = {
+                "portugal": "🇵🇹", "saudi arabia": "🇸🇦", "arabia": "🇸🇦",
+                "spain": "🇪🇸", "england": "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "uk": "🇬🇧",
+                "france": "🇫🇷", "germany": "🇩🇪", "brazil": "🇧🇷",
+                "netherlands": "🇳🇱", "holland": "🇳🇱", "usa": "🇺🇸",
+                "united states": "🇺🇸", "italy": "🇮🇹"
+            };
+            return aliases[clean] || "🌍";
+        }
+
         const KEYS = {
             USERS: "scouting_auth_users_v1",
             GOOGLE_EMAILS: "scouting_google_emails_v1",
@@ -1082,13 +1162,13 @@
             GEO_CACHE: "scouting_geo_cache_v1"
         };
 
-        // FIX 1: Logo ScoutMeee. con punto verde ben distanziato dall'ultima "e"
+        // FIX LOGO: punto verde ben distanziato dall'ultima 'e' senza sovrapposizioni
         function BrandLogo({ height = 34 }) {
             return (
                 <svg
                     className="brand-logo-svg"
                     style={{ height: `${height}px` }}
-                    viewBox="0 0 245 56"
+                    viewBox="0 0 255 56"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                     aria-label="ScoutMeee."
@@ -1098,13 +1178,13 @@
                         y="42"
                         fill="#FFFFFF"
                         fontFamily="'Barlow Condensed', 'Inter', sans-serif"
-                        fontSize="44"
+                        fontSize="43"
                         fontWeight="800"
-                        letterSpacing="0.2"
+                        letterSpacing="0.3"
                     >
                         ScoutMeee
                     </text>
-                    <circle cx="226" cy="36" r="6.8" fill="#76c400" />
+                    <circle cx="234" cy="36" r="6.5" fill="#76c400" />
                 </svg>
             );
         }
@@ -1149,6 +1229,7 @@
             }
             return fallbackHash(cleanPw);
         }
+
         const ATTRS = {
             TECNICA: [
                 "Colpi di testa", "Contrasti", "Controllo di palla",
@@ -1180,30 +1261,33 @@
                 "Rimesse", "Rinvii", "Uno contro uno", "Uscite"
             ]
         };
+
+        // Pesi equilibrati per ruolo: valorizza le skill chiave del ruolo senza penalizzare eccessivamente chi non ha ancora compilato tutto
         const ROLE_WEIGHTS = {
             Attaccante: {
-                "Finalizzazione": 2.4, "Senza palla": 2.1, "Freddezza": 1.8,
-                "Posizione": 1.7, "Velocità": 1.8, "Accelerazione": 1.7,
-                "Tecnica": 1.7, "Dribbling": 1.6, "Controllo di palla": 1.6,
-                "Tiri da lontano": 1.4, "Marcatura passaggi": 0.35, "Contrasti": 0.35
+                "Finalizzazione": 2.3, "Senza palla": 2.0, "Freddezza": 1.8,
+                "Posizione": 1.7, "Velocità": 1.7, "Accelerazione": 1.7,
+                "Tecnica": 1.6, "Dribbling": 1.6, "Controllo di palla": 1.6,
+                "Tiri da lontano": 1.4, "Colpi di testa": 1.3, "Marcatura passaggi": 0.5, "Contrasti": 0.5
             },
             Centrocampista: {
-                "Visione di gioco": 2.2, "Decisioni": 2.0, "Controllo di palla": 1.9,
-                "Tecnica": 1.9, "Resistenza": 1.8, "Gioco di squadra": 1.7,
-                "Senza palla": 1.6, "Concentrazione": 1.5, "Contrasti": 1.2, "Marcatura passaggi": 1.2
+                "Visione di gioco": 2.1, "Decisioni": 2.0, "Controllo di palla": 1.9,
+                "Tecnica": 1.8, "Resistenza": 1.8, "Gioco di squadra": 1.7,
+                "Senza palla": 1.6, "Concentrazione": 1.5, "Marcatura passaggi": 1.35, "Contrasti": 1.35
             },
             Difensore: {
-                "Marcatura passaggi": 2.3, "Contrasti": 2.2, "Posizione": 2.1,
-                "Concentrazione": 2.0, "Colpi di testa": 1.9, "Forza": 1.8,
+                "Marcatura passaggi": 2.2, "Contrasti": 2.2, "Posizione": 2.1,
+                "Concentrazione": 1.9, "Colpi di testa": 1.8, "Forza": 1.8,
                 "Elevazione": 1.7, "Integrità fisica": 1.6, "Decisioni": 1.6
             },
             Portiere: {
-                "Riflessi": 2.4, "Uno contro uno": 2.1, "Uscite": 2.0,
+                "Riflessi": 2.3, "Uno contro uno": 2.1, "Uscite": 2.0,
                 "Presa": 1.9, "Autorità in area": 1.9, "Palle alte": 1.8,
-                "Comunicazione": 1.7, "Concentrazione": 1.8, "Freddezza": 1.7,
+                "Comunicazione": 1.7, "Concentrazione": 1.7, "Freddezza": 1.7,
                 "Rinvii": 1.4, "Passaggi": 1.4
             }
         };
+
         function getRoleCategories(role) {
             if (role === "Portiere") {
                 return [
@@ -1220,6 +1304,7 @@
                 { id: "FISICO", title: "Fisico", items: ATTRS.FISICO }
             ];
         }
+
         function initAttributes() {
             const set = new Set([
                 ...ATTRS.TECNICA, ...ATTRS.TECNICA_PORTIERE, ...ATTRS.CALCI_PIAZZATI,
@@ -1229,6 +1314,7 @@
             set.forEach(k => { out[k] = null; });
             return out;
         }
+
         function getAge(dobStr) {
             if (!dobStr) return null;
             const d = new Date(dobStr);
@@ -1239,6 +1325,7 @@
             if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
             return a;
         }
+
         function formatFootCodeAndScore(player) {
             const strongSide = player.strongFoot || player.preferredFoot || "Destro";
             const strongVal = player.strongFootRating ?? player.footAbility ?? 5;
@@ -1250,6 +1337,7 @@
             }
             return `${code} · ${strongVal}/10 (Deb. ${weakVal}/10)`;
         }
+
         function scoreColorClass(val) {
             if (val === null || val === undefined || val === "" || val === "?") return "v-none";
             const n = Number(val);
@@ -1259,16 +1347,21 @@
             if (n <= 15) return "v-yellow";
             return "v-green";
         }
+
         function countEvaluated(role, attrs) {
             const items = getRoleCategories(role).flatMap(c => c.items);
             const done = items.filter(k => attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== "" && attrs[k] !== "?").length;
             return { done, total: items.length };
         }
-        function computeOfficialRating(role, attrs) {
+
+        // Sistema di valutazione equilibrato in base al ruolo + coerenza interna delle macro-aree
+        function computeOfficialRating(role, attrs, weakFootRating = null) {
             const items = getRoleCategories(role).flatMap(c => c.items);
             const weights = ROLE_WEIGHTS[role] || {};
             let sum = 0;
             let wSum = 0;
+            const evaluatedVals = [];
+
             items.forEach(k => {
                 const v = attrs[k];
                 if (v !== null && v !== undefined && v !== "" && v !== "?") {
@@ -1278,11 +1371,29 @@
                         const w = weights[k] || 1.0;
                         sum += clamped * w;
                         wSum += w;
+                        evaluatedVals.push(clamped);
                     }
                 }
             });
-            if (wSum === 0) return null;
-            return Math.max(1, Math.min(100, Math.round((sum / wSum / 20) * 100)));
+
+            if (wSum === 0 || evaluatedVals.length === 0) return null;
+
+            const weightedAvg20 = sum / wSum;
+            // Bilanciamento con equilibrio tra macro-aree (evita picchi isolati sbilanciati)
+            const meanVal = evaluatedVals.reduce((a, b) => a + b, 0) / evaluatedVals.length;
+            const variance = evaluatedVals.reduce((acc, val) => acc + Math.pow(val - meanVal, 2), 0) / evaluatedVals.length;
+            const stdDev = Math.sqrt(variance);
+            // Penalità lieve solo se la deviazione standard è molto alta (giocatore molto squilibrato)
+            const imbalancePenalty = stdDev > 4.5 ? Math.min(6, (stdDev - 4.5) * 1.1) : 0;
+
+            let rawScore = ((weightedAvg20 / 20) * 100) - imbalancePenalty;
+
+            if (weakFootRating !== null && weakFootRating !== undefined && !isNaN(Number(weakFootRating))) {
+                const wf = Math.max(1, Math.min(10, Number(weakFootRating)));
+                rawScore += (wf - 5) * 0.35;
+            }
+
+            return Math.max(1, Math.min(100, Math.round(rawScore)));
         }
 
         // Calcolo assi Radar (0-20): Tecnica, Calci piazzati, Psicologia, Fisico, Piede debole
@@ -1321,7 +1432,24 @@
             ];
         }
 
-        // Componente SVG Radar Pentagonale (singolo o comparativo)
+        // Helper per spezzare testi lunghi su canvas senza farli uscire dai bordi
+        function drawFittedText(ctx, text, x, y, maxWidth, fontStr, color) {
+            ctx.save();
+            ctx.font = fontStr;
+            ctx.fillStyle = color;
+            let str = String(text || "");
+            if (ctx.measureText(str).width <= maxWidth) {
+                ctx.fillText(str, x, y);
+                ctx.restore();
+                return;
+            }
+            while (str.length > 1 && ctx.measureText(str + "…").width > maxWidth) {
+                str = str.slice(0, -1);
+            }
+            ctx.fillText(str + "…", x, y);
+            ctx.restore();
+        }
+
         function RadarChartSVG({ seriesList, size = 320 }) {
             const cx = size / 2;
             const cy = size / 2 + 6;
@@ -1411,78 +1539,109 @@
             );
         }
 
-        // Export PNG ad alta risoluzione con radar, dati anagrafici e valori numerici
+        // PNG ordinato e con controllo rigoroso dei bordi per singolo giocatore o confronto a 2
         function exportRadarCardPng({ playersToDraw, filename = "scoutmeee-radar.png" }) {
             const isCompare = playersToDraw.length > 1;
-            const width = isCompare ? 1160 : 860;
-            const height = 740;
+            const width = isCompare ? 1200 : 900;
+            const height = 760;
             const canvas = document.createElement("canvas");
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext("2d");
 
-            // Sfondo
+            // Sfondo card
             ctx.fillStyle = "#080f09";
             ctx.fillRect(0, 0, width, height);
-            ctx.strokeStyle = "#243827";
+            ctx.strokeStyle = "#263b29";
             ctx.lineWidth = 3;
-            ctx.strokeRect(14, 14, width - 28, height - 28);
+            ctx.strokeRect(16, 16, width - 32, height - 32);
 
-            // Header Brand ScoutMeee.
+            // Header Brand ScoutMeee. (con punto verde ben distanziato)
             ctx.fillStyle = "#ffffff";
             ctx.font = "800 34px 'Barlow Condensed', sans-serif";
-            ctx.fillText("ScoutMeee", 38, 56);
-            const textW = ctx.measureText("ScoutMeee").width;
+            ctx.fillText("ScoutMeee", 40, 56);
+            const brandW = ctx.measureText("ScoutMeee").width;
             ctx.fillStyle = "#76c400";
             ctx.beginPath();
-            ctx.arc(38 + textW + 10, 49, 6, 0, Math.PI * 2);
+            ctx.arc(40 + brandW + 12, 49, 6, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = "#7f8f80";
-            ctx.font = "600 14px Inter, sans-serif";
-            ctx.fillText(isCompare ? "SCHEDA COMPARATIVA & PROFILO RADAR" : "PROFILO TECNICO-ATLETICO & RADAR", 38, 80);
+            drawFittedText(
+                ctx,
+                isCompare ? "SCHEDA COMPARATIVA & PROFILO RADAR" : "PROFILO TECNICO-ATLETICO & RADAR",
+                40,
+                80,
+                width - 80,
+                "600 13px Inter, sans-serif",
+                "#8da08e"
+            );
 
-            // Intestazione giocatori
             const palette = [
                 { stroke: "#e2f538", fill: "rgba(226, 245, 56, 0.24)" },
                 { stroke: "#38bdf8", fill: "rgba(56, 189, 248, 0.24)" }
             ];
 
             playersToDraw.forEach((pl, idx) => {
-                const baseX = idx === 0 ? 38 : width / 2 + 20;
+                const colWidth = isCompare ? (width - 100) / 2 : (width - 80);
+                const baseX = idx === 0 ? 40 : 40 + colWidth + 20;
                 const col = palette[idx % palette.length];
-                const ovr = computeOfficialRating(pl.role, pl.attributes || {});
-                ctx.fillStyle = col.stroke;
-                ctx.fillRect(baseX, 102, 10, 52);
-
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "700 22px Inter, sans-serif";
-                ctx.fillText(`${pl.firstName} ${pl.lastName}`, baseX + 20, 124);
-
-                ctx.fillStyle = "#9fb0a0";
-                ctx.font = "500 14px Inter, sans-serif";
+                const ovr = computeOfficialRating(pl.role, pl.attributes || {}, pl.weakFootRating);
+                const flag = getCountryFlag(pl.country);
                 const age = getAge(pl.birthDate);
-                ctx.fillText(
-                    `${pl.role} · ${pl.team || "Senza squadra"}${age !== null ? ` · ${age} anni` : ""}${pl.heightCm ? ` · ${pl.heightCm} cm` : ""}`,
-                    baseX + 20,
-                    146
+
+                ctx.fillStyle = "#0e170f";
+                ctx.fillRect(baseX, 96, colWidth, 68);
+                ctx.strokeStyle = "#1e2d20";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(baseX, 96, colWidth, 68);
+
+                ctx.fillStyle = col.stroke;
+                ctx.fillRect(baseX, 96, 8, 68);
+
+                const textMaxW = colWidth - 102;
+                drawFittedText(
+                    ctx,
+                    `${flag ? flag + " " : ""}${pl.firstName} ${pl.lastName}`,
+                    baseX + 18,
+                    123,
+                    textMaxW,
+                    "700 20px Inter, sans-serif",
+                    "#ffffff"
                 );
 
-                // Badge OVR
-                const badgeX = idx === 0 ? (isCompare ? width / 2 - 95 : width - 115) : width - 115;
+                const subInfo = [
+                    pl.role,
+                    pl.team || "Senza squadra",
+                    pl.league ? `${pl.league}` : "",
+                    age !== null ? `${age}a` : "",
+                    pl.heightCm ? `${pl.heightCm}cm` : ""
+                ].filter(Boolean).join(" · ");
+
+                drawFittedText(
+                    ctx,
+                    subInfo,
+                    baseX + 18,
+                    147,
+                    textMaxW,
+                    "500 13px Inter, sans-serif",
+                    "#9fb0a0"
+                );
+
+                // Badge OVR allineato a destra dentro il box
+                const badgeX = baseX + colWidth - 74;
                 ctx.fillStyle = ovr !== null ? "#f5c542" : "#152016";
-                ctx.fillRect(badgeX, 100, 66, 56);
+                ctx.fillRect(badgeX, 103, 62, 54);
                 ctx.fillStyle = ovr !== null ? "#111111" : "#7f8f80";
-                ctx.font = "800 30px 'Barlow Condensed', sans-serif";
+                ctx.font = "800 28px 'Barlow Condensed', sans-serif";
                 ctx.textAlign = "center";
-                ctx.fillText(ovr !== null ? String(ovr) : "—", badgeX + 33, 138);
+                ctx.fillText(ovr !== null ? String(ovr) : "—", badgeX + 31, 139);
                 ctx.textAlign = "left";
             });
 
-            // Disegno Radar a sinistra
-            const radarCx = isCompare ? 290 : 260;
-            const radarCy = 435;
-            const radarR = 175;
+            // Radar a sinistra
+            const radarCx = isCompare ? 285 : 255;
+            const radarCy = 445;
+            const radarR = 165;
             const axes = ["Tecnica", "Calci piazzati", "Psicologia", "Fisico", "Piede debole"];
             const n = axes.length;
             const angleFor = (i) => (-Math.PI / 2) + (2 * Math.PI * i) / n;
@@ -1512,17 +1671,16 @@
                 ctx.strokeStyle = "#223325";
                 ctx.stroke();
 
-                const lx = radarCx + (radarR + 34) * Math.cos(ang);
+                const lx = radarCx + (radarR + 36) * Math.cos(ang);
                 const ly = radarCy + (radarR + 24) * Math.sin(ang);
                 ctx.fillStyle = "#e6efe7";
-                ctx.font = "700 14px Inter, sans-serif";
+                ctx.font = "700 13px Inter, sans-serif";
                 ctx.textAlign = "center";
                 ctx.fillText(lbl, lx, ly);
             });
             ctx.textAlign = "left";
 
             const profiles = playersToDraw.map(p => computeRadarProfile(p));
-
             profiles.forEach((prof, pIdx) => {
                 const col = palette[pIdx % palette.length];
                 ctx.beginPath();
@@ -1540,45 +1698,48 @@
                 ctx.strokeStyle = col.stroke;
                 ctx.lineWidth = 3;
                 ctx.stroke();
-
-                prof.forEach((ax, i) => {
-                    const ratio = ax.val !== null ? Math.max(0.05, Math.min(1, ax.val / 20)) : 0.05;
-                    const ang = angleFor(i);
-                    const x = radarCx + radarR * ratio * Math.cos(ang);
-                    const y = radarCy + radarR * ratio * Math.sin(ang);
-                    ctx.beginPath();
-                    ctx.arc(x, y, 5, 0, Math.PI * 2);
-                    ctx.fillStyle = ax.val !== null ? col.stroke : "#526354";
-                    ctx.fill();
-                });
             });
 
-            // Tabella valori numerici a destra
-            const tableX = isCompare ? 560 : 500;
-            const tableW = width - tableX - 42;
+            // Tabella ordinata a destra con margine di sicurezza
+            const tableX = isCompare ? 545 : 495;
+            const tableW = width - tableX - 40;
+            const tableY = 186;
+            const tableH = 525;
+
             ctx.fillStyle = "#0e170f";
-            ctx.fillRect(tableX, 195, tableW, 470);
+            ctx.fillRect(tableX, tableY, tableW, tableH);
             ctx.strokeStyle = "#1e2d20";
             ctx.lineWidth = 1.5;
-            ctx.strokeRect(tableX, 195, tableW, 470);
+            ctx.strokeRect(tableX, tableY, tableW, tableH);
 
-            ctx.fillStyle = "#e2f538";
-            ctx.font = "700 13px Inter, sans-serif";
-            ctx.fillText("VALORI NUMERIGI MACRO-AREE & DETTAGLI", tableX + 20, 226);
+            drawFittedText(
+                ctx,
+                "VALORI NUMERICI MACRO-AREE & DETTAGLI",
+                tableX + 20,
+                tableY + 30,
+                tableW - 40,
+                "700 13px Inter, sans-serif",
+                "#e2f538"
+            );
 
             axes.forEach((lbl, i) => {
-                const rowY = 268 + i * 64;
-                ctx.fillStyle = "#cfd8d0";
-                ctx.font = "600 15px Inter, sans-serif";
-                ctx.fillText(lbl, tableX + 20, rowY);
+                const rowY = tableY + 74 + i * 58;
+                drawFittedText(ctx, lbl, tableX + 20, rowY, 175, "600 14px Inter, sans-serif", "#d6dfd7");
 
                 profiles.forEach((prof, pIdx) => {
                     const ax = prof[i];
                     const col = palette[pIdx % palette.length];
-                    const valX = isCompare ? tableX + 220 + pIdx * 165 : tableX + tableW - 140;
-                    ctx.fillStyle = ax.val !== null ? col.stroke : "#7f8f80";
-                    ctx.font = "700 16px Inter, sans-serif";
-                    ctx.fillText(ax.display, valX, rowY);
+                    const valX = isCompare ? tableX + 205 + pIdx * 185 : tableX + 210;
+                    const valMaxW = isCompare ? 175 : (tableW - 230);
+                    drawFittedText(
+                        ctx,
+                        ax.display,
+                        valX,
+                        rowY,
+                        valMaxW,
+                        "700 14px Inter, sans-serif",
+                        ax.val !== null ? col.stroke : "#7f8f80"
+                    );
                 });
 
                 ctx.strokeStyle = "#19261b";
@@ -1588,15 +1749,28 @@
                 ctx.stroke();
             });
 
-            // Piede forte / Note sintetizzate in basso
+            // Riepilogo in basso nella tabella senza uscire dai bordi
             playersToDraw.forEach((pl, pIdx) => {
-                const fy = 605 + pIdx * 28;
-                ctx.fillStyle = palette[pIdx % palette.length].stroke;
-                ctx.font = "600 13px Inter, sans-serif";
-                ctx.fillText(
-                    `${pl.firstName}: Piede ${formatFootCodeAndScore(pl)} · Luogo: ${[pl.location, pl.region].filter(Boolean).join(", ") || "N/D"}`,
+                const fy = tableY + 382 + pIdx * 52;
+                const flag = getCountryFlag(pl.country);
+                const locStr = [flag ? `${flag} ${pl.country}` : pl.country, pl.location, pl.region].filter(Boolean).join(" · ") || "Luogo N/D";
+                drawFittedText(
+                    ctx,
+                    `${pl.firstName}: Piede ${formatFootCodeAndScore(pl)}`,
                     tableX + 20,
-                    fy
+                    fy,
+                    tableW - 40,
+                    "600 13px Inter, sans-serif",
+                    palette[pIdx % palette.length].stroke
+                );
+                drawFittedText(
+                    ctx,
+                    locStr,
+                    tableX + 20,
+                    fy + 20,
+                    tableW - 40,
+                    "500 12px Inter, sans-serif",
+                    "#9fb0a0"
                 );
             });
 
@@ -1616,6 +1790,7 @@
                 Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
             return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
+
         async function geocodePlace(placeStr, cache, setCache) {
             const cleaned = (placeStr || "").trim().toLowerCase();
             if (!cleaned) return null;
@@ -1636,6 +1811,7 @@
             }
             return null;
         }
+
         function fallbackCrest(teamName = "FC") {
             const code = (teamName || "FC").replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() || "FC";
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
@@ -1646,11 +1822,13 @@
             </svg>`;
             return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
         }
+
         function getInitials(firstName = "", lastName = "") {
             const f = (firstName || "").trim().charAt(0).toUpperCase();
             const l = (lastName || "").trim().charAt(0).toUpperCase();
             return `${f}${l}` || "G";
         }
+
         function normalizeSpaceCode(raw) {
             return (raw || "")
                 .trim()
@@ -1658,6 +1836,7 @@
                 .replace(/[^a-z0-9-_]+/g, "-")
                 .replace(/^-+|-+$/g, "");
         }
+
         function readJsonArray(key) {
             try {
                 const v = JSON.parse(localStorage.getItem(key));
@@ -1666,6 +1845,7 @@
                 return [];
             }
         }
+
         function readJsonObj(key, fallback = {}) {
             try {
                 const v = JSON.parse(localStorage.getItem(key));
@@ -1674,6 +1854,7 @@
                 return fallback;
             }
         }
+
         function loadSpaceGovernance(spaceId, fallbackOwner = "") {
             const raw = readJsonObj(spaceMetaKey(spaceId), {});
             const owner = raw.owner || fallbackOwner || "";
@@ -1682,11 +1863,11 @@
             const name = raw.name || (spaceId === DEFAULT_SPACE_ID ? "Staff Principale" : `Gruppo ${spaceId.toUpperCase()}`);
             return { id: spaceId, name, owner, members, kicked };
         }
+
         function saveSpaceGovernance(spaceId, meta) {
             localStorage.setItem(spaceMetaKey(spaceId), JSON.stringify(meta));
         }
 
-        // Struttura vuota statistiche partita (Match Analysis)
         function createEmptyMatchPlayerStat(playerId = "", playerName = "", role = "Attaccante") {
             return {
                 id: `mps-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1694,7 +1875,6 @@
                 playerName,
                 role,
                 matchRating: "",
-                // 1. Dati Generali e Disciplinari
                 minutesPlayed: "",
                 touches: "",
                 foulsCommitted: "",
@@ -1702,7 +1882,6 @@
                 yellowCards: "",
                 redCards: "",
                 offsides: "",
-                // 2. Fase Offensiva e Finalizzazione
                 goals: "",
                 assists: "",
                 xG: "",
@@ -1714,7 +1893,6 @@
                 bigChancesCreated: "",
                 bigChancesMissed: "",
                 touchesInOppBox: "",
-                // 3. Costruzione e Possesso
                 passesCompleted: "",
                 passesAttempted: "",
                 keyPasses: "",
@@ -1727,7 +1905,6 @@
                 dribblesCompleted: "",
                 dribblesAttempted: "",
                 turnovers: "",
-                // 4. Fase Difensiva
                 tacklesWon: "",
                 tacklesAttempted: "",
                 interceptions: "",
@@ -1739,12 +1916,10 @@
                 aerialDuelsWon: "",
                 aerialDuelsTotal: "",
                 dribbledPast: "",
-                // 5. Dati Atletici e Posizione
                 distanceKm: "",
                 topSpeedKmh: "",
                 sprints: "",
-                heatmapPoints: [], // [{x: 0-100, y: 0-100}]
-                // Extra per Ruolo
+                heatmapPoints: [],
                 gkSaves: "",
                 gkSavesInsideBox: "",
                 gkPsxgPrevented: "",
@@ -1752,7 +1927,6 @@
                 gkGoalKicks: "",
                 attHoldUpPlays: "",
                 attRunsInBehind: "",
-                // Note & Foto partita giocatore
                 notes: "",
                 photos: []
             };
@@ -1762,6 +1936,7 @@
             const n = parseFloat(v);
             return isNaN(n) ? 0 : n;
         }
+
         function pctStr(done, total) {
             const d = numOrZero(done);
             const t = numOrZero(total);
@@ -1769,7 +1944,6 @@
             return `${Math.round((d / t) * 100)}%`;
         }
 
-        // Componente Campo Heatmap Interattivo
         function InteractiveHeatmap({ points = [], onChange, readOnly = false }) {
             const handlePitchClick = (e) => {
                 if (readOnly || !onChange) return;
@@ -1782,7 +1956,6 @@
                 <div>
                     <div className="pitch-box" onClick={handlePitchClick} title={readOnly ? "Mappa di calore" : "Clicca sul campo per aggiungere zone calde"}>
                         <svg width="100%" height="100%" viewBox="0 0 68 105" preserveAspectRatio="none">
-                            {/* Linee campo */}
                             <rect x="2" y="2" width="64" height="101" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
                             <line x1="2" y1="52.5" x2="66" y2="52.5" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
                             <circle cx="34" cy="52.5" r="9.15" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
@@ -1839,6 +2012,7 @@
             const [googlePickerOpen, setGooglePickerOpen] = useState(false);
             const [directGoogleEmail, setDirectGoogleEmail] = useState("");
             const [switchAccountOpen, setSwitchAccountOpen] = useState(false);
+
             const inviteCodeFromUrl = useMemo(() => {
                 try {
                     const params = new URLSearchParams(window.location.search);
@@ -1847,6 +2021,7 @@
                     return "";
                 }
             }, []);
+
             const [spaces, setSpaces] = useState(() => [{ id: DEFAULT_SPACE_ID, name: "Staff Principale" }]);
             const [activeSpaceId, setActiveSpaceId] = useState(() => inviteCodeFromUrl || DEFAULT_SPACE_ID);
             const [spaceGov, setSpaceGov] = useState(() => loadSpaceGovernance(inviteCodeFromUrl || DEFAULT_SPACE_ID));
@@ -1854,16 +2029,32 @@
             const [newSpaceTitle, setNewSpaceTitle] = useState("");
             const [joinCodeInput, setJoinCodeInput] = useState(inviteCodeFromUrl || "");
             const [copiedInvite, setCopiedInvite] = useState(false);
+
+            // Database personale Squadre & Campionati
+            // teamLogos: { [nomeSquadra]: dataUrlLogo }
+            // customClubsDb: [{ id, name, country, league, logo }]
+            // customLeaguesDb: [{ id, name, country }]
             const [teamLogos, setTeamLogos] = useState({});
+            const [customClubsDb, setCustomClubsDb] = useState([]);
+            const [customLeaguesDb, setCustomLeaguesDb] = useState([]);
+
+            // Form per aggiungere squadra o campionato nel proprio database
+            const [dbClubName, setDbClubName] = useState("");
+            const [dbClubCountry, setDbClubCountry] = useState("Portogallo");
+            const [dbClubLeague, setDbClubLeague] = useState("Saudi Pro League");
+            const [dbClubLogo, setDbClubLogo] = useState("");
+
+            const [dbLeagueName, setDbLeagueName] = useState("");
+            const [dbLeagueCountry, setDbLeagueCountry] = useState("Arabia Saudita");
+
             const [players, setPlayers] = useState([]);
             const [matches, setMatches] = useState([]);
             const [activityLog, setActivityLog] = useState([]);
             const [geoCache, setGeoCache] = useState(() => readJsonObj(KEYS.GEO_CACHE, {}));
 
-            // Doppia modalità principale: "scouting" | "match_analysis"
             const [appMode, setAppMode] = useState("scouting");
-            const [view, setView] = useState("observations");
-            const [maTab, setMaTab] = useState("folders"); // "folders" | "new_match" | "matches_list"
+            const [view, setView] = useState("observations"); // "observations" | "sheet" | "members" | "activity" | "tools" | "clubs_db"
+            const [maTab, setMaTab] = useState("folders");
             const [selectedFolderPlayerId, setSelectedFolderPlayerId] = useState(null);
 
             const [editingId, setEditingId] = useState(null);
@@ -1872,7 +2063,6 @@
             const [compareA, setCompareA] = useState("");
             const [compareB, setCompareB] = useState("");
 
-            // Form Partita (Match Analysis)
             const [matchForm, setMatchForm] = useState({
                 opponent: "",
                 competition: "",
@@ -1890,6 +2080,8 @@
                 lastName: "",
                 birthDate: "",
                 heightCm: "",
+                country: "Italia",
+                league: "",
                 team: "",
                 teamLogo: "",
                 region: "",
@@ -1907,7 +2099,11 @@
                 attributes: initAttributes()
             };
             const [form, setForm] = useState(emptyForm);
+
+            // Filtri Osservazioni
             const [qText, setQText] = useState("");
+            const [fCountry, setFCountry] = useState("");
+            const [fLeague, setFLeague] = useState("");
             const [fRole, setFRole] = useState("");
             const [fTeam, setFTeam] = useState("");
             const [fRegion, setFRegion] = useState("");
@@ -1933,6 +2129,9 @@
                 }
                 setSpaces(initialList);
                 setTeamLogos(readJsonObj(userScopedKey(currentUser, "team_logos"), {}));
+                setCustomClubsDb(readJsonArray(userScopedKey(currentUser, "custom_clubs_db")));
+                setCustomLeaguesDb(readJsonArray(userScopedKey(currentUser, "custom_leagues_db")));
+
                 if (inviteCodeFromUrl) {
                     setActiveSpaceId(inviteCodeFromUrl);
                 } else {
@@ -1940,14 +2139,27 @@
                     setActiveSpaceId(lastSp || DEFAULT_SPACE_ID);
                 }
             }, [currentUser, inviteCodeFromUrl]);
+
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "spaces"), JSON.stringify(spaces));
             }, [spaces, currentUser]);
+
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "team_logos"), JSON.stringify(teamLogos));
             }, [teamLogos, currentUser]);
+
+            useEffect(() => {
+                if (!currentUser) return;
+                localStorage.setItem(userScopedKey(currentUser, "custom_clubs_db"), JSON.stringify(customClubsDb));
+            }, [customClubsDb, currentUser]);
+
+            useEffect(() => {
+                if (!currentUser) return;
+                localStorage.setItem(userScopedKey(currentUser, "custom_leagues_db"), JSON.stringify(customLeaguesDb));
+            }, [customLeaguesDb, currentUser]);
+
             useEffect(() => {
                 if (!currentUser || !activeSpaceId) return;
                 const gov = loadSpaceGovernance(activeSpaceId, currentUser);
@@ -1987,6 +2199,7 @@
                     return next;
                 });
             }
+
             async function handleAuthSubmit(e) {
                 e.preventDefault();
                 setAuthError("");
@@ -2034,6 +2247,7 @@
                     setSwitchAccountOpen(false);
                 }
             }
+
             function completeGoogleEmailLogin(rawEmail) {
                 const cleanEmail = (rawEmail || "").trim().toLowerCase();
                 if (!cleanEmail || !cleanEmail.includes("@")) {
@@ -2048,11 +2262,13 @@
                 setAuthError("");
                 setCurrentUser(cleanEmail);
             }
+
             function handleLogoutOrSwitch() {
                 setSwitchAccountOpen(false);
                 setCurrentUser("");
                 localStorage.removeItem(KEYS.SESSION);
             }
+
             function registerSpaceByCode(rawCode, customName = "", isCreatingNew = false) {
                 const code = normalizeSpaceCode(rawCode);
                 if (!code) return;
@@ -2079,6 +2295,7 @@
                 setJoinCodeInput("");
                 setSpaceModalOpen(false);
             }
+
             function handleKickMember(memberEmail) {
                 if (!isSpaceOwner) return;
                 if (memberEmail.toLowerCase() === currentUser.toLowerCase()) return;
@@ -2091,6 +2308,7 @@
                 setSpaceGov(updatedGov);
                 appendActivity("ha espulso dal gruppo", memberEmail);
             }
+
             function handleRestoreKickedMember(memberEmail) {
                 if (!isSpaceOwner) return;
                 const updatedGov = {
@@ -2102,16 +2320,19 @@
                 setSpaceGov(updatedGov);
                 appendActivity("ha riammesso nel gruppo", memberEmail);
             }
+
             function getInviteLink(code) {
                 const base = `${window.location.origin}${window.location.pathname}`;
                 return `${base}?space=${encodeURIComponent(code)}`;
             }
+
             function copyInviteLink(code) {
                 const link = getInviteLink(code);
                 navigator.clipboard?.writeText(link).catch(() => {});
                 setCopiedInvite(true);
                 setTimeout(() => setCopiedInvite(false), 1800);
             }
+
             useEffect(() => {
                 let active = true;
                 const place = fAreaQuery.trim();
@@ -2129,14 +2350,21 @@
                     clearTimeout(timer);
                 };
             }, [fAreaQuery, fRadiusKm]);
+
+            // Ricorda automaticamente squadra, logo, campionato e paese salvati nel DB personale
             function handleTeamSelectOrType(rawName) {
-                const savedLogo = teamLogos[rawName] || teamLogos[rawName.trim()] || "";
+                const clean = (rawName || "").trim();
+                const savedClub = customClubsDb.find(c => c.name.toLowerCase() === clean.toLowerCase());
+                const savedLogo = savedClub?.logo || teamLogos[rawName] || teamLogos[clean] || "";
                 setForm(prev => ({
                     ...prev,
                     team: rawName,
-                    teamLogo: savedLogo || prev.teamLogo
+                    teamLogo: savedLogo || prev.teamLogo,
+                    country: savedClub?.country || prev.country,
+                    league: savedClub?.league || prev.league
                 }));
             }
+
             function handleTeamLogoUpload(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2147,10 +2375,67 @@
                     const tName = form.team.trim();
                     if (tName) {
                         setTeamLogos(prev => ({ ...prev, [tName]: src }));
+                        setCustomClubsDb(prev => {
+                            const idx = prev.findIndex(c => c.name.toLowerCase() === tName.toLowerCase());
+                            if (idx >= 0) {
+                                const next = [...prev];
+                                next[idx] = { ...next[idx], logo: src, country: form.country || next[idx].country, league: form.league || next[idx].league };
+                                return next;
+                            }
+                            return [{
+                                id: `club-${Date.now()}`,
+                                name: tName,
+                                country: form.country || "Italia",
+                                league: form.league || "",
+                                logo: src
+                            }, ...prev];
+                        });
                     }
                 };
                 reader.readAsDataURL(file);
             }
+
+            function handleAddClubToDb(e) {
+                e.preventDefault();
+                const cleanName = dbClubName.trim();
+                if (!cleanName) return;
+                const finalLogo = dbClubLogo || teamLogos[cleanName] || "";
+                if (finalLogo) {
+                    setTeamLogos(prev => ({ ...prev, [cleanName]: finalLogo }));
+                }
+                setCustomClubsDb(prev => {
+                    const filtered = prev.filter(c => c.name.toLowerCase() !== cleanName.toLowerCase());
+                    return [{
+                        id: `club-${Date.now()}`,
+                        name: cleanName,
+                        country: dbClubCountry.trim() || "Italia",
+                        league: dbClubLeague.trim(),
+                        logo: finalLogo
+                    }, ...filtered];
+                });
+                appendActivity("ha salvato nel DB squadre", `${cleanName} (${dbClubCountry})`);
+                setDbClubName("");
+                setDbClubLogo("");
+            }
+
+            function handleAddLeagueToDb(e) {
+                e.preventDefault();
+                const cleanLeague = dbLeagueName.trim();
+                if (!cleanLeague) return;
+                setCustomLeaguesDb(prev => {
+                    if (prev.some(l => l.name.toLowerCase() === cleanLeague.toLowerCase() && l.country.toLowerCase() === dbLeagueCountry.toLowerCase())) {
+                        return prev;
+                    }
+                    return [{
+                        id: `lg-${Date.now()}`,
+                        name: cleanLeague,
+                        country: dbLeagueCountry.trim() || "Arabia Saudita"
+                    }, ...prev];
+                });
+                appendActivity("ha aggiunto il campionato", `${cleanLeague} (${dbLeagueCountry})`);
+                setDbLeagueName("");
+            }
+
             function startCreateSheet() {
                 setAppMode("scouting");
                 setEditingId(null);
@@ -2158,6 +2443,7 @@
                 setView("sheet");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
+
             function startEditSheet(player) {
                 setAppMode("scouting");
                 setEditingId(player.id);
@@ -2167,6 +2453,8 @@
                     lastName: player.lastName || "",
                     birthDate: player.birthDate || "",
                     heightCm: player.heightCm ?? "",
+                    country: player.country || "Italia",
+                    league: player.league || "",
                     team: player.team || "",
                     teamLogo: rememberedLogo,
                     region: player.region || "",
@@ -2186,6 +2474,7 @@
                 setView("sheet");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
+
             function togglePlayerFavorite(e, playerId) {
                 e.stopPropagation();
                 const target = players.find(p => p.id === playerId);
@@ -2196,8 +2485,11 @@
                     appendActivity(!target.favorite ? "ha aggiunto ai preferiti" : "ha rimosso dai preferiti", `${target.firstName} ${target.lastName}`);
                 }
             }
+
             function resetAllFilters() {
                 setQText("");
+                setFCountry("");
+                setFLeague("");
                 setFRole("");
                 setFTeam("");
                 setFRegion("");
@@ -2209,7 +2501,7 @@
                 setFStat("");
                 setFStatMin(1);
             }
-            // FIX 2: "?" o campo vuoto rimane sempre null (indefinito), mai 10
+
             function handleAttrChange(attrName, rawValue) {
                 const str = String(rawValue ?? "").trim();
                 if (str === "" || str === "?") {
@@ -2221,12 +2513,14 @@
                 const clamped = Math.max(1, Math.min(20, parsed));
                 setForm(prev => ({ ...prev, attributes: { ...prev.attributes, [attrName]: clamped } }));
             }
+
             function toggleUnknown(attrName) {
                 setForm(prev => ({
                     ...prev,
                     attributes: { ...prev.attributes, [attrName]: null }
                 }));
             }
+
             function handlePhotoFile(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2234,6 +2528,7 @@
                 reader.onload = () => setForm(prev => ({ ...prev, photo: reader.result }));
                 reader.readAsDataURL(file);
             }
+
             function handleExtraPhotos(e) {
                 const files = Array.from(e.target.files || []);
                 files.forEach(file => {
@@ -2249,6 +2544,7 @@
                 });
                 e.target.value = "";
             }
+
             function handleExtraVideos(e) {
                 const files = Array.from(e.target.files || []);
                 files.forEach(file => {
@@ -2264,15 +2560,55 @@
                 });
                 e.target.value = "";
             }
+
             async function handleSaveSheet(e) {
                 e.preventDefault();
                 if (!form.firstName.trim() || !form.lastName.trim()) return;
                 const cleanTeam = form.team.trim();
+                const cleanCountry = form.country.trim() || "Italia";
+                const cleanLeague = form.league.trim();
                 const finalTeamLogo = form.teamLogo || teamLogos[cleanTeam] || "";
-                if (cleanTeam && finalTeamLogo) {
-                    setTeamLogos(prev => ({ ...prev, [cleanTeam]: finalTeamLogo }));
+
+                if (cleanTeam) {
+                    if (finalTeamLogo) {
+                        setTeamLogos(prev => ({ ...prev, [cleanTeam]: finalTeamLogo }));
+                    }
+                    setCustomClubsDb(prev => {
+                        const existingIdx = prev.findIndex(c => c.name.toLowerCase() === cleanTeam.toLowerCase());
+                        if (existingIdx >= 0) {
+                            const copy = [...prev];
+                            copy[existingIdx] = {
+                                ...copy[existingIdx],
+                                country: cleanCountry,
+                                league: cleanLeague || copy[existingIdx].league,
+                                logo: finalTeamLogo || copy[existingIdx].logo
+                            };
+                            return copy;
+                        }
+                        return [{
+                            id: `club-${Date.now()}`,
+                            name: cleanTeam,
+                            country: cleanCountry,
+                            league: cleanLeague,
+                            logo: finalTeamLogo
+                        }, ...prev];
+                    });
                 }
-                const geoQuery = [form.location.trim(), form.region.trim()].filter(Boolean).join(", ");
+
+                if (cleanLeague) {
+                    setCustomLeaguesDb(prev => {
+                        if (prev.some(l => l.name.toLowerCase() === cleanLeague.toLowerCase() && l.country.toLowerCase() === cleanCountry.toLowerCase())) {
+                            return prev;
+                        }
+                        return [{
+                            id: `lg-${Date.now()}`,
+                            name: cleanLeague,
+                            country: cleanCountry
+                        }, ...prev];
+                    });
+                }
+
+                const geoQuery = [form.location.trim(), form.region.trim(), cleanCountry !== "Italia" ? cleanCountry : ""].filter(Boolean).join(", ");
                 let coords = form.coords;
                 if (geoQuery) {
                     const found = await geocodePlace(geoQuery, geoCache, setGeoCache);
@@ -2280,6 +2616,7 @@
                 } else {
                     coords = null;
                 }
+
                 const existingPlayer = editingId ? players.find(x => x.id === editingId) : null;
                 const record = {
                     id: editingId || `p-${Date.now()}`,
@@ -2287,6 +2624,8 @@
                     lastName: form.lastName.trim(),
                     birthDate: form.birthDate,
                     heightCm: form.heightCm !== "" ? Number(form.heightCm) : null,
+                    country: cleanCountry,
+                    league: cleanLeague,
                     team: cleanTeam,
                     teamLogo: finalTeamLogo,
                     region: form.region.trim(),
@@ -2306,6 +2645,7 @@
                     spaceId: activeSpaceId,
                     attributes: form.attributes
                 };
+
                 const nextPlayers = editingId
                     ? players.map(item => (item.id === editingId ? record : item))
                     : [record, ...players];
@@ -2314,6 +2654,7 @@
                 appendActivity(editingId ? "ha modificato" : "ha aggiunto", `${record.firstName} ${record.lastName}`);
                 setView("observations");
             }
+
             function handleDeleteCurrent() {
                 if (!editingId) return;
                 const target = players.find(x => x.id === editingId);
@@ -2324,7 +2665,6 @@
                 setView("observations");
             }
 
-            // Salvataggio Partita Match Analysis + Sincronizzazione Automatica nel database giocatori
             function handleSaveMatch(e) {
                 e.preventDefault();
                 if (!matchForm.opponent.trim()) {
@@ -2342,7 +2682,6 @@
 
                 const finalizedPerfs = validPerfs.map(pf => {
                     let targetPlayer = updatedPlayers.find(p => p.id === pf.playerId);
-                    // Se il giocatore non esiste ancora nel database, lo creiamo automaticamente
                     if (!targetPlayer && pf.playerName.trim()) {
                         const parts = pf.playerName.trim().split(" ");
                         const firstName = parts[0] || "Giocatore";
@@ -2353,6 +2692,8 @@
                             lastName,
                             birthDate: "",
                             heightCm: null,
+                            country: "Italia",
+                            league: matchForm.competition.trim(),
                             team: "",
                             teamLogo: "",
                             region: "",
@@ -2443,6 +2784,8 @@
                     governance: spaceGov,
                     players,
                     matches,
+                    customClubsDb,
+                    customLeaguesDb,
                     activityLog,
                     exportedAt: new Date().toISOString()
                 };
@@ -2455,18 +2798,21 @@
                 URL.revokeObjectURL(url);
                 appendActivity("ha esportato il backup JSON", currentSpace.name);
             }
+
             function handleExportPlayersCsv() {
-                const headers = ["Nome", "Cognome", "Ruolo", "Squadra", "Regione", "Luogo", "Altezza (cm)", "Età", "Piede", "Voto Ufficiale", "Partite Match Analysis", "Preferito"];
+                const headers = ["Nome", "Cognome", "Ruolo", "Paese", "Campionato", "Squadra", "Regione", "Luogo", "Altezza (cm)", "Età", "Piede", "Voto Ufficiale", "Partite Match Analysis", "Preferito"];
                 const esc = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
                 const lines = [
                     headers.map(esc).join(","),
                     ...players.map(p => {
-                        const ovr = computeOfficialRating(p.role, p.attributes || {});
+                        const ovr = computeOfficialRating(p.role, p.attributes || {}, p.weakFootRating);
                         const age = getAge(p.birthDate);
                         return [
                             p.firstName,
                             p.lastName,
                             p.role,
+                            p.country || "Italia",
+                            p.league || "",
                             p.team,
                             p.region,
                             p.location,
@@ -2488,6 +2834,7 @@
                 URL.revokeObjectURL(url);
                 appendActivity("ha esportato il CSV giocatori", `${players.length} schede`);
             }
+
             function handleImportSpaceJson(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2503,6 +2850,12 @@
                             setMatches(parsed.matches);
                             localStorage.setItem(spaceMatchesKey(activeSpaceId), JSON.stringify(parsed.matches));
                         }
+                        if (Array.isArray(parsed.customClubsDb)) {
+                            setCustomClubsDb(parsed.customClubsDb);
+                        }
+                        if (Array.isArray(parsed.customLeaguesDb)) {
+                            setCustomLeaguesDb(parsed.customLeaguesDb);
+                        }
                         appendActivity("ha importato dati JSON", `${(parsed.players || []).length} giocatori`);
                     } catch {
                         alert("File JSON non valido.");
@@ -2511,14 +2864,17 @@
                 reader.readAsText(file);
                 e.target.value = "";
             }
+
             const currentSpace = useMemo(() => {
                 return spaces.find(sp => sp.id === activeSpaceId) || { id: activeSpaceId, name: spaceGov.name || activeSpaceId };
             }, [spaces, activeSpaceId, spaceGov]);
+
             const isSpaceOwner = useMemo(() => {
                 return Boolean(currentUser && spaceGov.owner && spaceGov.owner.toLowerCase() === currentUser.toLowerCase());
             }, [currentUser, spaceGov]);
+
             const evalStats = useMemo(() => countEvaluated(form.role, form.attributes), [form.role, form.attributes]);
-            const liveOvr = useMemo(() => computeOfficialRating(form.role, form.attributes), [form.role, form.attributes]);
+            const liveOvr = useMemo(() => computeOfficialRating(form.role, form.attributes, form.weakFootRating), [form.role, form.attributes, form.weakFootRating]);
             const liveRadar = useMemo(() => computeRadarProfile(form), [form]);
 
             const allAttrNames = useMemo(() => {
@@ -2527,15 +2883,33 @@
                     ...ATTRS.PSICOLOGIA, ...ATTRS.FISICO
                 ])).sort((a, b) => a.localeCompare(b, "it"));
             }, []);
+
+            const countriesList = useMemo(() => {
+                const base = WORLD_COUNTRIES.map(c => c.name);
+                const fromPlayers = players.map(p => p.country).filter(Boolean);
+                const fromClubs = customClubsDb.map(c => c.country).filter(Boolean);
+                return Array.from(new Set([...base, ...fromPlayers, ...fromClubs])).sort((a, b) => a.localeCompare(b, "it"));
+            }, [players, customClubsDb]);
+
+            const leaguesList = useMemo(() => {
+                const preset = WORLD_COUNTRIES.flatMap(c => c.leagues);
+                const fromDb = customLeaguesDb.map(l => l.name);
+                const fromPlayers = players.map(p => p.league).filter(Boolean);
+                return Array.from(new Set([...preset, ...fromDb, ...fromPlayers])).sort((a, b) => a.localeCompare(b, "it"));
+            }, [customLeaguesDb, players]);
+
             const teamsList = useMemo(() => {
                 const fromPlayers = players.map(p => p.team).filter(Boolean);
                 const fromLogos = Object.keys(teamLogos);
-                return Array.from(new Set([...fromPlayers, ...fromLogos])).sort((a, b) => a.localeCompare(b, "it"));
-            }, [players, teamLogos]);
+                const fromDb = customClubsDb.map(c => c.name);
+                return Array.from(new Set([...fromPlayers, ...fromLogos, ...fromDb])).sort((a, b) => a.localeCompare(b, "it"));
+            }, [players, teamLogos, customClubsDb]);
+
             const regionsList = useMemo(() => {
                 const fromPlayers = players.map(p => p.region).filter(Boolean);
                 return Array.from(new Set([...ITALIAN_REGIONS, ...fromPlayers])).sort((a, b) => a.localeCompare(b, "it"));
             }, [players]);
+
             const filteredList = useMemo(() => {
                 const query = qText.trim().toLowerCase();
                 const areaStr = fAreaQuery.trim().toLowerCase();
@@ -2543,7 +2917,7 @@
                 const useRadius = Boolean(areaStr && radius > 0 && areaCenter);
                 const rows = players
                     .map(p => {
-                        const ovr = computeOfficialRating(p.role, p.attributes || {});
+                        const ovr = computeOfficialRating(p.role, p.attributes || {}, p.weakFootRating);
                         const age = getAge(p.birthDate);
                         const footSummary = formatFootCodeAndScore(p);
                         let distanceKm = null;
@@ -2557,9 +2931,13 @@
                         const okText = !query ||
                             full.includes(query) ||
                             (p.team || "").toLowerCase().includes(query) ||
+                            (p.country || "").toLowerCase().includes(query) ||
+                            (p.league || "").toLowerCase().includes(query) ||
                             (p.role || "").toLowerCase().includes(query) ||
                             (p.region || "").toLowerCase().includes(query) ||
                             (p.location || "").toLowerCase().includes(query);
+                        const okCountry = !fCountry || (p.country || "Italia").toLowerCase() === fCountry.toLowerCase();
+                        const okLeague = !fLeague || (p.league || "").toLowerCase() === fLeague.toLowerCase();
                         const okRole = !fRole || p.role === fRole;
                         const okTeam = !fTeam || p.team === fTeam;
                         const okRegion = !fRegion || (p.region || "").toLowerCase() === fRegion.toLowerCase();
@@ -2579,11 +2957,11 @@
                         let okArea = true;
                         if (areaStr) {
                             if (useRadius) {
-                                const textMatch = (p.location || "").toLowerCase().includes(areaStr) || (p.region || "").toLowerCase().includes(areaStr);
+                                const textMatch = (p.location || "").toLowerCase().includes(areaStr) || (p.region || "").toLowerCase().includes(areaStr) || (p.country || "").toLowerCase().includes(areaStr);
                                 const inRadius = p.distanceKm !== null && p.distanceKm <= radius;
                                 okArea = inRadius || textMatch;
                             } else {
-                                okArea = (p.location || "").toLowerCase().includes(areaStr) || (p.region || "").toLowerCase().includes(areaStr);
+                                okArea = (p.location || "").toLowerCase().includes(areaStr) || (p.region || "").toLowerCase().includes(areaStr) || (p.country || "").toLowerCase().includes(areaStr);
                             }
                         }
                         let okStat = true;
@@ -2592,7 +2970,7 @@
                             const num = raw === null || raw === undefined || raw === "" || raw === "?" ? -1 : Number(raw);
                             okStat = num >= Number(fStatMin || 1);
                         }
-                        return okText && okRole && okTeam && okRegion && okFav && okFoot && okDob && okArea && okStat;
+                        return okText && okCountry && okLeague && okRole && okTeam && okRegion && okFav && okFoot && okDob && okArea && okStat;
                     });
                 rows.sort((a, b) => {
                     let cmp = 0;
@@ -2611,10 +2989,10 @@
                     return sortAsc ? cmp : -cmp;
                 });
                 return rows;
-            }, [players, qText, fRole, fTeam, fRegion, fOnlyFav, fFootSide, fDobMode, fDobDate, fAreaQuery, fRadiusKm, areaCenter, fStat, fStatMin, sortBy, sortAsc]);
+            }, [players, qText, fCountry, fLeague, fRole, fTeam, fRegion, fOnlyFav, fFootSide, fDobMode, fDobDate, fAreaQuery, fRadiusKm, areaCenter, fStat, fStatMin, sortBy, sortAsc]);
 
             const groupSummary = useMemo(() => {
-                const rated = players.map(p => computeOfficialRating(p.role, p.attributes || {})).filter(v => v !== null);
+                const rated = players.map(p => computeOfficialRating(p.role, p.attributes || {}, p.weakFootRating)).filter(v => v !== null);
                 const avgOvr = rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length) : "—";
                 return {
                     totalPlayers: players.length,
@@ -2635,9 +3013,11 @@
                     return okActor && okText;
                 });
             }, [activityLog, logFilterText, logFilterActor]);
+
             const logActors = useMemo(() => {
                 return Array.from(new Set(activityLog.map(x => x.actor).filter(Boolean)));
             }, [activityLog]);
+
             const savedEmails = Object.keys(users);
 
             if (!currentUser) {
@@ -2831,7 +3211,6 @@
                                 <BrandLogo height={34} />
                             </button>
 
-                            {/* SELETTORE DOPPIA MODALITÀ: OSSERVAZIONE vs MATCH ANALYSIS */}
                             <div className="mode-switcher" role="tablist" aria-label="Modalità piattaforma">
                                 <button
                                     type="button"
@@ -2864,6 +3243,14 @@
                                     >
                                         <span>Osservazioni</span>
                                         <span className="nav-badge">{players.length}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`nav-tab ${view === "clubs_db" ? "active" : ""}`}
+                                        onClick={() => setView("clubs_db")}
+                                    >
+                                        <span>🏟 Squadre & Campionati</span>
+                                        <span className="nav-badge">{teamsList.length}</span>
                                     </button>
                                     <button
                                         type="button"
@@ -2952,7 +3339,7 @@
                         </aside>
 
                         <main>
-                            {/* ==================== MODALITÀ 1: OSSERVAZIONE / SCOUTING ==================== */}
+                            {/* ==================== SCHEDA GIOCATORE ==================== */}
                             {appMode === "scouting" && view === "sheet" && (
                                 <div className="page-wrap">
                                     <button type="button" className="back-link" onClick={() => setView("observations")}>
@@ -2962,6 +3349,7 @@
                                         <div>
                                             <p className="eyebrow">SCHEDA GIOCATORE · {currentSpace.name.toUpperCase()}</p>
                                             <h1 className="font-display">
+                                                {getCountryFlag(form.country) ? `${getCountryFlag(form.country)} ` : ""}
                                                 {editingId
                                                     ? `${form.firstName} ${form.lastName}`.trim() || "Modifica osservazione"
                                                     : "Nuova osservazione"}
@@ -3008,6 +3396,7 @@
                                                         type="text"
                                                         className="field-input"
                                                         required
+                                                        placeholder="Es. Cristiano"
                                                         value={form.firstName}
                                                         onChange={e => setForm({ ...form, firstName: e.target.value })}
                                                     />
@@ -3018,6 +3407,7 @@
                                                         type="text"
                                                         className="field-input"
                                                         required
+                                                        placeholder="Es. Ronaldo"
                                                         value={form.lastName}
                                                         onChange={e => setForm({ ...form, lastName: e.target.value })}
                                                     />
@@ -3031,25 +3421,63 @@
                                                         onChange={e => setForm({ ...form, birthDate: e.target.value })}
                                                     />
                                                 </div>
+
                                                 <div className="field-col">
-                                                    <label>Altezza <span className="opt">(cm)</span></label>
-                                                    <input
-                                                        type="number"
-                                                        min="110"
-                                                        max="225"
-                                                        className="field-input"
-                                                        placeholder="Es. 182"
-                                                        value={form.heightCm}
-                                                        onChange={e => setForm({ ...form, heightCm: e.target.value })}
-                                                    />
+                                                    <label>Paese / Nazionalità (Bandiera)</label>
+                                                    <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+                                                        <span className="flag-badge" style={{ height: "38px", fontSize: "1.1rem" }}>
+                                                            {getCountryFlag(form.country) || "🇮🇹"}
+                                                        </span>
+                                                        <input
+                                                            type="text"
+                                                            list="world-countries-list"
+                                                            className="field-input"
+                                                            placeholder="Es. Portogallo o Arabia Saudita"
+                                                            value={form.country}
+                                                            onChange={e => setForm({ ...form, country: e.target.value })}
+                                                        />
+                                                        <datalist id="world-countries-list">
+                                                            {countriesList.map(c => <option key={c} value={c} />)}
+                                                        </datalist>
+                                                    </div>
                                                 </div>
+
                                                 <div className="field-col">
-                                                    <label>Squadra <span className="opt">(seleziona o scrivi)</span></label>
+                                                    <label>Campionato</label>
+                                                    <input
+                                                        type="text"
+                                                        list="leagues-datalist"
+                                                        className="field-input"
+                                                        placeholder="Es. Saudi Pro League, Serie A..."
+                                                        value={form.league}
+                                                        onChange={e => setForm({ ...form, league: e.target.value })}
+                                                    />
+                                                    <datalist id="leagues-datalist">
+                                                        {leaguesList.map(lg => <option key={lg} value={lg} />)}
+                                                    </datalist>
+                                                </div>
+
+                                                <div className="field-col">
+                                                    <label>Ruolo</label>
+                                                    <select
+                                                        className="field-select"
+                                                        value={form.role}
+                                                        onChange={e => setForm({ ...form, role: e.target.value })}
+                                                    >
+                                                        <option value="Attaccante">Attaccante</option>
+                                                        <option value="Centrocampista">Centrocampista</option>
+                                                        <option value="Difensore">Difensore</option>
+                                                        <option value="Portiere">Portiere</option>
+                                                    </select>
+                                                </div>
+
+                                                <div className="field-col">
+                                                    <label>Squadra <span className="opt">(ricordata in DB)</span></label>
                                                     <input
                                                         type="text"
                                                         list="saved-teams-list"
                                                         className="field-input"
-                                                        placeholder="Seleziona o digita squadra..."
+                                                        placeholder="Es. Al-Nassr"
                                                         value={form.team}
                                                         onChange={e => handleTeamSelectOrType(e.target.value)}
                                                     />
@@ -3066,36 +3494,38 @@
                                                         </label>
                                                     </div>
                                                 </div>
+
                                                 <div className="field-col">
-                                                    <label>Ruolo</label>
-                                                    <select
-                                                        className="field-select"
-                                                        value={form.role}
-                                                        onChange={e => setForm({ ...form, role: e.target.value })}
-                                                    >
-                                                        <option value="Attaccante">Attaccante</option>
-                                                        <option value="Centrocampista">Centrocampista</option>
-                                                        <option value="Difensore">Difensore</option>
-                                                        <option value="Portiere">Portiere</option>
-                                                    </select>
+                                                    <label>Altezza <span className="opt">(cm)</span></label>
+                                                    <input
+                                                        type="number"
+                                                        min="110"
+                                                        max="225"
+                                                        className="field-input"
+                                                        placeholder="Es. 187"
+                                                        value={form.heightCm}
+                                                        onChange={e => setForm({ ...form, heightCm: e.target.value })}
+                                                    />
                                                 </div>
+
                                                 <div className="field-col">
-                                                    <label>Regione</label>
+                                                    <label>Regione <span className="opt">(se in Italia)</span></label>
                                                     <select
                                                         className="field-select"
                                                         value={form.region}
                                                         onChange={e => setForm({ ...form, region: e.target.value })}
                                                     >
-                                                        <option value="">Seleziona regione...</option>
+                                                        <option value="">Nessuna / Estero</option>
                                                         {regionsList.map(r => <option key={r} value={r}>{r}</option>)}
                                                     </select>
                                                 </div>
-                                                <div className="field-col" style={{ gridColumn: "span 2" }}>
-                                                    <label>Città / Luogo in cui gioca <span className="opt">(città o posto)</span></label>
+
+                                                <div className="field-col" style={{ gridColumn: "span 3" }}>
+                                                    <label>Città / Luogo in cui gioca o è nato <span className="opt">(es. Riyadh, Funchal, Bergamo)</span></label>
                                                     <input
                                                         type="text"
                                                         className="field-input"
-                                                        placeholder="Es. Bergamo"
+                                                        placeholder="Es. Riyadh"
                                                         value={form.location}
                                                         onChange={e => setForm({ ...form, location: e.target.value })}
                                                     />
@@ -3105,11 +3535,10 @@
                                                 <span className="num" style={{ color: liveOvr !== null ? "#f5c542" : "#7f8f80" }}>
                                                     {liveOvr !== null ? liveOvr : "—"}
                                                 </span>
-                                                <span className="lbl">voto ufficiale</span>
+                                                <span className="lbl">voto ruolo</span>
                                             </div>
                                         </div>
 
-                                        {/* GRAFICO A RADAR LIVE DEL GIOCATORE */}
                                         <section className="cat-section">
                                             <div className="cat-head">
                                                 <h2>Grafico a Radar Giocatore (5 Macro-Aree)</h2>
@@ -3139,7 +3568,7 @@
                                                 />
                                                 <div>
                                                     <p style={{ fontSize: "0.78rem", color: "var(--muted)", marginBottom: "0.75rem" }}>
-                                                        I parametri impostati su <strong>? (indefinito)</strong> vengono esclusi dal calcolo senza alterare le medie.
+                                                        I parametri su <strong>? (indefinito)</strong> restano esclusi. Il voto ufficiale tiene conto del peso del ruolo ({form.role}) e dell'equilibrio generale del profilo.
                                                     </p>
                                                     {liveRadar.map(item => (
                                                         <div key={item.key} className="stat-bar-row">
@@ -3315,12 +3744,17 @@
                                 </div>
                             )}
 
+                            {/* ==================== LISTA OSSERVAZIONI + FILTRO STAT SINGOLA ==================== */}
                             {appMode === "scouting" && view === "observations" && (
                                 <div className="page-wrap dash-wide">
                                     <div className="dash-top">
                                         <div>
                                             <p className="eyebrow">OSSERVAZIONI · {currentSpace.name.toUpperCase()}</p>
-                                            <h1 className="font-display">Giocatori osservati ({filteredList.length})</h1>
+                                            <h1 className="font-display">
+                                                {fStat
+                                                    ? `Giocatori per "${fStat}" ≥ ${fStatMin}/20 (${filteredList.length})`
+                                                    : `Giocatori osservati (${filteredList.length})`}
+                                            </h1>
                                         </div>
                                         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
                                             <button
@@ -3336,24 +3770,25 @@
                                                 value={sortBy}
                                                 onChange={e => setSortBy(e.target.value)}
                                             >
-                                                <option value="ovr">Ordina: Voto ufficiale</option>
+                                                <option value="ovr">Ordina: Voto ruolo</option>
+                                                {fStat && <option value="stat">Ordina: {fStat}</option>}
                                                 <option value="role">Ordina: Ruolo</option>
                                                 <option value="name">Ordina: Nome / Cognome</option>
                                                 <option value="height">Ordina: Altezza (cm)</option>
                                                 <option value="team">Ordina: Squadra</option>
                                                 <option value="age">Ordina: Età</option>
                                                 <option value="distance">Ordina: Distanza (km)</option>
-                                                {fStat && <option value="stat">Ordina: {fStat}</option>}
                                             </select>
                                             <button type="button" className="btn-outline" onClick={() => setSortAsc(prev => !prev)}>
                                                 {sortAsc ? "↑" : "↓"}
                                             </button>
                                         </div>
                                     </div>
+
                                     <div className="filter-card">
                                         <div className="filter-toolbar">
                                             <span style={{ fontSize: "0.8rem", color: "#cbd5cb", fontWeight: 500 }}>
-                                                Filtri database — ogni campo ha il proprio spazio dedicato
+                                                Filtra per nazione, campionato, ruolo, squadra oppure cerca per <strong>singola statistica</strong> (es. Finalizzazione)
                                             </span>
                                             <button type="button" className="btn-outline" style={{ padding: "0.3rem 0.65rem", fontSize: "0.76rem" }} onClick={resetAllFilters}>
                                                 ↺ Pulisci filtri
@@ -3361,20 +3796,29 @@
                                         </div>
                                         <div className="filter-grid">
                                             <div className="field-col">
-                                                <label>Cerca nome o squadra</label>
+                                                <label>Cerca nome, paese o squadra</label>
                                                 <input
                                                     type="text"
                                                     className="field-input"
-                                                    placeholder="Nome, cognome, squadra..."
+                                                    placeholder="Es. Ronaldo, Al-Nassr..."
                                                     value={qText}
                                                     onChange={e => setQText(e.target.value)}
                                                 />
                                             </div>
                                             <div className="field-col">
-                                                <label>Regione</label>
-                                                <select className="field-select" value={fRegion} onChange={e => setFRegion(e.target.value)}>
-                                                    <option value="">Tutte le regioni</option>
-                                                    {regionsList.map(r => <option key={r} value={r}>{r}</option>)}
+                                                <label>Paese / Bandiera</label>
+                                                <select className="field-select" value={fCountry} onChange={e => setFCountry(e.target.value)}>
+                                                    <option value="">Tutti i paesi</option>
+                                                    {countriesList.map(c => (
+                                                        <option key={c} value={c}>{getCountryFlag(c)} {c}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="field-col">
+                                                <label>Campionato</label>
+                                                <select className="field-select" value={fLeague} onChange={e => setFLeague(e.target.value)}>
+                                                    <option value="">Tutti i campionati</option>
+                                                    {leaguesList.map(lg => <option key={lg} value={lg}>{lg}</option>)}
                                                 </select>
                                             </div>
                                             <div className="field-col">
@@ -3425,46 +3869,56 @@
                                                 </div>
                                             </div>
                                             <div className="field-col">
-                                                <label>Città / Luogo</label>
-                                                <input
-                                                    type="text"
-                                                    className="field-input"
-                                                    placeholder="Es. Bergamo"
-                                                    value={fAreaQuery}
-                                                    onChange={e => setFAreaQuery(e.target.value)}
-                                                />
+                                                <label>Città / Luogo + Raggio (km)</label>
+                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 78px", gap: "0.4rem" }}>
+                                                    <input
+                                                        type="text"
+                                                        className="field-input"
+                                                        placeholder="Es. Riyadh"
+                                                        value={fAreaQuery}
+                                                        onChange={e => setFAreaQuery(e.target.value)}
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="5000"
+                                                        className="field-input"
+                                                        placeholder="km"
+                                                        value={fRadiusKm}
+                                                        onChange={e => setFRadiusKm(e.target.value)}
+                                                    />
+                                                </div>
                                             </div>
+
+                                            {/* RICERCA PER STATISTICHE SINGOLA (es. Finalizzazione) */}
                                             <div className="field-col">
-                                                <label>Raggio (km)</label>
-                                                <input
-                                                    type="number"
-                                                    min="1"
-                                                    max="2000"
-                                                    className="field-input"
-                                                    placeholder="Es. 25"
-                                                    value={fRadiusKm}
-                                                    onChange={e => setFRadiusKm(e.target.value)}
-                                                />
-                                            </div>
-                                            <div className="field-col">
-                                                <label>Attributo (1-20)</label>
-                                                <select className="field-select" value={fStat} onChange={e => setFStat(e.target.value)}>
-                                                    <option value="">Tutti gli attributi</option>
+                                                <label style={{ color: "var(--lime)" }}>🎯 Statistica Singola (1-20)</label>
+                                                <select
+                                                    className="field-select"
+                                                    value={fStat}
+                                                    onChange={e => {
+                                                        const val = e.target.value;
+                                                        setFStat(val);
+                                                        if (val) setSortBy("stat");
+                                                    }}
+                                                >
+                                                    <option value="">Tutte le statistiche</option>
                                                     {allAttrNames.map(a => <option key={a} value={a}>{a}</option>)}
                                                 </select>
                                             </div>
                                             {fStat && (
                                                 <div className="field-col">
-                                                    <label>Valore minimo {fStat}</label>
+                                                    <label style={{ color: "var(--lime)" }}>Minimo "{fStat}"</label>
                                                     <select className="field-select" value={fStatMin} onChange={e => setFStatMin(Number(e.target.value))}>
                                                         {Array.from({ length: 20 }, (_, i) => i + 1).map(n => (
-                                                            <option key={n} value={n}>{n} / 20</option>
+                                                            <option key={n} value={n}>Almeno {n} / 20</option>
                                                         ))}
                                                     </select>
                                                 </div>
                                             )}
                                         </div>
                                     </div>
+
                                     {filteredList.length === 0 ? (
                                         <div className="empty-state">
                                             <p style={{ marginBottom: "0.9rem" }}>
@@ -3478,7 +3932,11 @@
                                         <div className="players-stack">
                                             {filteredList.map(p => {
                                                 const smallCrestSrc = p.teamLogo || teamLogos[p.team] || fallbackCrest(p.team);
+                                                const flag = getCountryFlag(p.country);
                                                 const placeLabel = [p.location, p.region].filter(Boolean).join(" · ") || "Luogo N/D";
+                                                const singleStatVal = fStat ? p.attributes?.[fStat] : null;
+                                                const hasSingleStat = fStat && singleStatVal !== null && singleStatVal !== undefined && singleStatVal !== "" && singleStatVal !== "?";
+
                                                 return (
                                                     <div key={p.id} className="p-row-card" onClick={() => startEditSheet(p)}>
                                                         <div className="p-identity">
@@ -3491,6 +3949,7 @@
                                                             </div>
                                                             <div style={{ minWidth: 0, flex: 1 }}>
                                                                 <div className="p-name-line">
+                                                                    {flag && <span title={p.country || "Paese"} style={{ fontSize: "1rem" }}>{flag}</span>}
                                                                     <span className="p-name-text">
                                                                         {p.firstName} {p.lastName}
                                                                     </span>
@@ -3500,6 +3959,11 @@
                                                                     <span style={{ fontSize: "0.8rem", color: "#cbd5cb", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                                                         {p.team || "Senza squadra"}
                                                                     </span>
+                                                                    {p.league && (
+                                                                        <span className="flag-badge" style={{ padding: "0.06rem 0.38rem", fontSize: "0.69rem", color: "var(--lime)" }}>
+                                                                            {p.league}
+                                                                        </span>
+                                                                    )}
                                                                     <button
                                                                         type="button"
                                                                         className="star-btn"
@@ -3511,9 +3975,14 @@
                                                                     </button>
                                                                 </div>
                                                                 <div className="p-sub-meta">
-                                                                    <span>{placeLabel}</span>
+                                                                    <span>{p.country || "Italia"}</span>
+                                                                    <span>· {placeLabel}</span>
                                                                     {p.distanceKm !== null ? <span>· ~{Math.round(p.distanceKm)} km</span> : null}
-                                                                    {p.updatedBy ? <span>· by {p.updatedBy}</span> : null}
+                                                                    {hasSingleStat && (
+                                                                        <span style={{ color: "var(--lime)", fontWeight: 700 }}>
+                                                                            · {fStat}: {singleStatVal}/20
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -3530,8 +3999,10 @@
                                                             <div className="c-val">{p.heightCm ? `${p.heightCm} cm` : "—"}</div>
                                                         </div>
                                                         <div className="cell-metric">
-                                                            <div className="c-lbl">Regione</div>
-                                                            <div className="c-val">{p.region || "—"}</div>
+                                                            <div className="c-lbl">{fStat || "Campionato"}</div>
+                                                            <div className="c-val" style={hasSingleStat ? { color: "var(--lime)" } : {}}>
+                                                                {hasSingleStat ? `${singleStatVal}/20` : (p.league || p.region || "—")}
+                                                            </div>
                                                         </div>
                                                         <div className="cell-metric">
                                                             <div className="c-lbl">Età</div>
@@ -3552,6 +4023,174 @@
                                             })}
                                         </div>
                                     )}
+                                </div>
+                            )}
+
+                            {/* ==================== DATABASE SQUADRE & CAMPIONATI ==================== */}
+                            {appMode === "scouting" && view === "clubs_db" && (
+                                <div className="page-wrap">
+                                    <div className="dash-top">
+                                        <div>
+                                            <p className="eyebrow">DATABASE PERSONALE · SQUADRE & CAMPIONATI</p>
+                                            <h1 className="font-display">Le tue Squadre e Campionati Salvati</h1>
+                                        </div>
+                                        <button type="button" className="btn-lime" onClick={startCreateSheet}>
+                                            + Usa in una scheda
+                                        </button>
+                                    </div>
+
+                                    <div className="compare-grid">
+                                        {/* Aggiungi Squadra con logo & bandiera */}
+                                        <div className="surface-card" style={{ marginBottom: 0 }}>
+                                            <p className="eyebrow">AGGIUNGI SQUADRA AL DATABASE</p>
+                                            <form onSubmit={handleAddClubToDb}>
+                                                <div className="field-col" style={{ marginBottom: "0.75rem" }}>
+                                                    <label>Nome Squadra *</label>
+                                                    <input
+                                                        type="text"
+                                                        required
+                                                        className="field-input"
+                                                        placeholder="Es. Al-Nassr"
+                                                        value={dbClubName}
+                                                        onChange={e => setDbClubName(e.target.value)}
+                                                    />
+                                                </div>
+                                                <div className="foot-grid-two" style={{ marginBottom: "0.75rem" }}>
+                                                    <div className="field-col">
+                                                        <label>Paese / Bandiera</label>
+                                                        <input
+                                                            type="text"
+                                                            list="db-countries-list"
+                                                            className="field-input"
+                                                            value={dbClubCountry}
+                                                            onChange={e => setDbClubCountry(e.target.value)}
+                                                        />
+                                                        <datalist id="db-countries-list">
+                                                            {countriesList.map(c => <option key={c} value={c} />)}
+                                                        </datalist>
+                                                    </div>
+                                                    <div className="field-col">
+                                                        <label>Campionato</label>
+                                                        <input
+                                                            type="text"
+                                                            list="db-leagues-list"
+                                                            className="field-input"
+                                                            placeholder="Es. Saudi Pro League"
+                                                            value={dbClubLeague}
+                                                            onChange={e => setDbClubLeague(e.target.value)}
+                                                        />
+                                                        <datalist id="db-leagues-list">
+                                                            {leaguesList.map(lg => <option key={lg} value={lg} />)}
+                                                        </datalist>
+                                                    </div>
+                                                </div>
+                                                <div className="field-col" style={{ marginBottom: "0.85rem" }}>
+                                                    <label>Logo Squadra (salvato automaticamente)</label>
+                                                    <div className="team-logo-row">
+                                                        <div className="team-logo-preview">
+                                                            <img src={dbClubLogo || fallbackCrest(dbClubName)} alt="Preview logo" />
+                                                        </div>
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            className="file-box"
+                                                            onChange={e => {
+                                                                const f = e.target.files?.[0];
+                                                                if (!f) return;
+                                                                const r = new FileReader();
+                                                                r.onload = () => setDbClubLogo(r.result);
+                                                                r.readAsDataURL(f);
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <button type="submit" className="btn-lime" style={{ width: "100%", justifyContent: "center" }}>
+                                                    💾 Salva Squadra nel Database
+                                                </button>
+                                            </form>
+                                        </div>
+
+                                        {/* Aggiungi Campionato con bandiera */}
+                                        <div className="surface-card" style={{ marginBottom: 0 }}>
+                                            <p className="eyebrow">AGGIUNGI CAMPIONATO ESTERO / NAZIONALE</p>
+                                            <form onSubmit={handleAddLeagueToDb}>
+                                                <div className="field-col" style={{ marginBottom: "0.75rem" }}>
+                                                    <label>Nome Campionato *</label>
+                                                    <input
+                                                        type="text"
+                                                        required
+                                                        className="field-input"
+                                                        placeholder="Es. Saudi Pro League"
+                                                        value={dbLeagueName}
+                                                        onChange={e => setDbLeagueName(e.target.value)}
+                                                    />
+                                                </div>
+                                                <div className="field-col" style={{ marginBottom: "0.85rem" }}>
+                                                    <label>Paese del Campionato (Bandiera)</label>
+                                                    <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
+                                                        <span className="flag-badge" style={{ height: "38px", fontSize: "1.1rem" }}>
+                                                            {getCountryFlag(dbLeagueCountry) || "🇸🇦"}
+                                                        </span>
+                                                        <input
+                                                            type="text"
+                                                            list="db-countries-list-2"
+                                                            className="field-input"
+                                                            value={dbLeagueCountry}
+                                                            onChange={e => setDbLeagueCountry(e.target.value)}
+                                                        />
+                                                        <datalist id="db-countries-list-2">
+                                                            {countriesList.map(c => <option key={c} value={c} />)}
+                                                        </datalist>
+                                                    </div>
+                                                </div>
+                                                <button type="submit" className="btn-outline" style={{ width: "100%", justifyContent: "center", borderColor: "var(--lime)", color: "var(--lime)" }}>
+                                                    + Aggiungi Campionato
+                                                </button>
+                                            </form>
+
+                                            <div style={{ marginTop: "1.1rem" }}>
+                                                <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginBottom: "0.5rem" }}>
+                                                    Campionati personalizzati salvati ({customLeaguesDb.length}):
+                                                </div>
+                                                {customLeaguesDb.map(lg => (
+                                                    <div key={lg.id} className="activity-item">
+                                                        <span>
+                                                            {getCountryFlag(lg.country)} <strong>{lg.name}</strong> <span style={{ color: "var(--muted)" }}>({lg.country})</span>
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="surface-card" style={{ marginTop: "1.2rem" }}>
+                                        <p className="eyebrow">SQUADRE MEMORIZZATE ({teamsList.length})</p>
+                                        <div className="db-grid">
+                                            {teamsList.map(tName => {
+                                                const dbEntry = customClubsDb.find(c => c.name.toLowerCase() === tName.toLowerCase());
+                                                const logoSrc = dbEntry?.logo || teamLogos[tName] || fallbackCrest(tName);
+                                                const cName = dbEntry?.country || "";
+                                                const lName = dbEntry?.league || "";
+                                                return (
+                                                    <div key={tName} className="db-item-card">
+                                                        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem", minWidth: 0 }}>
+                                                            <div className="team-logo-preview" style={{ width: "40px", height: "40px" }}>
+                                                                <img src={logoSrc} alt={tName} />
+                                                            </div>
+                                                            <div style={{ minWidth: 0 }}>
+                                                                <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "#fff" }}>
+                                                                    {cName ? `${getCountryFlag(cName)} ` : ""}{tName}
+                                                                </div>
+                                                                <div style={{ fontSize: "0.74rem", color: "var(--muted)" }}>
+                                                                    {[lName, cName].filter(Boolean).join(" · ") || "Logo salvato in memoria"}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
                             )}
 
@@ -3687,7 +4326,7 @@
                                         </div>
                                         <div className="kpi-box">
                                             <div className="k-val">{groupSummary.avgOvr}</div>
-                                            <div className="k-lbl">Voto ufficiale medio</div>
+                                            <div className="k-lbl">Voto ruolo medio</div>
                                         </div>
                                         <div className="kpi-box">
                                             <div className="k-val">{groupSummary.teamsCount}</div>
@@ -3732,7 +4371,7 @@
                                                         >
                                                             {players.map(p => (
                                                                 <option key={p.id} value={p.id}>
-                                                                    {p.firstName} {p.lastName} ({p.role})
+                                                                    {getCountryFlag(p.country)} {p.firstName} {p.lastName} ({p.role})
                                                                 </option>
                                                             ))}
                                                         </select>
@@ -3746,7 +4385,7 @@
                                                         >
                                                             {players.map(p => (
                                                                 <option key={p.id} value={p.id}>
-                                                                    {p.firstName} {p.lastName} ({p.role})
+                                                                    {getCountryFlag(p.country)} {p.firstName} {p.lastName} ({p.role})
                                                                 </option>
                                                             ))}
                                                         </select>
@@ -3755,7 +4394,6 @@
 
                                                 {playerA && playerB && (
                                                     <>
-                                                        {/* Radar Sovrapposto */}
                                                         <div className="radar-wrapper">
                                                             <RadarChartSVG
                                                                 size={340}
@@ -3799,7 +4437,7 @@
 
                                                         <div className="compare-grid">
                                                             {[playerA, playerB].map((pl, idx) => {
-                                                                const ovr = computeOfficialRating(pl.role, pl.attributes || {});
+                                                                const ovr = computeOfficialRating(pl.role, pl.attributes || {}, pl.weakFootRating);
                                                                 const keyStats = ["Tecnica", "Velocità", "Visione di gioco", "Finalizzazione", "Contrasti"];
                                                                 const barColor = idx === 0 ? "var(--lime)" : "var(--cyan)";
                                                                 return (
@@ -3807,7 +4445,7 @@
                                                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.8rem" }}>
                                                                             <div>
                                                                                 <div style={{ fontWeight: 700, fontSize: "1.05rem", color: barColor }}>
-                                                                                    {pl.firstName} {pl.lastName}
+                                                                                    {getCountryFlag(pl.country)} {pl.firstName} {pl.lastName}
                                                                                 </div>
                                                                                 <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
                                                                                     {pl.role} · {pl.team || "Senza squadra"} · {formatFootCodeAndScore(pl)}
@@ -3897,7 +4535,7 @@
                                                             </div>
                                                             <div style={{ minWidth: 0 }}>
                                                                 <div style={{ fontWeight: 700, fontSize: "1rem", color: "#fff" }}>
-                                                                    📁 {pl.firstName} {pl.lastName}
+                                                                    📁 {getCountryFlag(pl.country)} {pl.firstName} {pl.lastName}
                                                                 </div>
                                                                 <div style={{ fontSize: "0.76rem", color: "var(--cyan)" }}>
                                                                     {pl.role} · {pl.team || "Senza squadra"}
@@ -3930,7 +4568,6 @@
                                 </div>
                             )}
 
-                            {/* DETTAGLIO CARTELLA SINGOLO GIOCATORE (MATCH ANALYSIS) */}
                             {appMode === "match_analysis" && maTab === "folders" && folderPlayer && (() => {
                                 const hist = Array.isArray(folderPlayer.matchHistory) ? folderPlayer.matchHistory : [];
                                 const sumField = (k) => hist.reduce((a, m) => a + numOrZero(m[k]), 0);
@@ -3947,7 +4584,7 @@
                                                 </div>
                                                 <div>
                                                     <p className="eyebrow-cyan">CARTELLA MATCH ANALYSIS · {folderPlayer.role.toUpperCase()}</p>
-                                                    <h1 className="font-display">{folderPlayer.firstName} {folderPlayer.lastName}</h1>
+                                                    <h1 className="font-display">{getCountryFlag(folderPlayer.country)} {folderPlayer.firstName} {folderPlayer.lastName}</h1>
                                                 </div>
                                             </div>
                                             <button type="button" className="btn-cyan" onClick={() => setMaTab("new_match")}>
@@ -3955,7 +4592,6 @@
                                             </button>
                                         </div>
 
-                                        {/* Riepilogo Cumulativo Stagionale Automatico */}
                                         <div className="kpi-grid">
                                             <div className="kpi-box">
                                                 <div className="k-val" style={{ color: "var(--cyan)" }}>{hist.length}</div>
@@ -4004,36 +4640,40 @@
                                             {hist.length === 0 ? (
                                                 <p style={{ fontSize: "0.84rem", color: "var(--muted)" }}>Nessuna partita registrata ancora per questo giocatore.</p>
                                             ) : (
-                                                hist.map((m, idx) => (
-                                                    <div key={m.matchId || idx} className="ma-section-card" style={{ marginBottom: "0.75rem" }}>
-                                                        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                                                            <div>
-                                                                <strong style={{ color: "#fff", fontSize: "1rem" }}>vs {m.opponent}</strong>{" "}
-                                                                <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>({m.matchDate} · Ris: {m.score})</span>
+                                                hist.map((m, idx) => {
+                                                    const parsedVote = m.matchRating !== "" && !isNaN(Number(m.matchRating))
+                                                        ? Number(m.matchRating).toFixed(1)
+                                                        : "—";
+                                                    return (
+                                                        <div key={m.matchId || idx} className="ma-section-card" style={{ marginBottom: "0.75rem" }}>
+                                                            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                                                                <div>
+                                                                    <strong style={{ color: "#fff", fontSize: "1rem" }}>vs {m.opponent}</strong>{" "}
+                                                                    <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>({m.matchDate} · Ris: {m.score})</span>
+                                                                </div>
+                                                                <span style={{ color: "var(--cyan)", fontWeight: 700, fontSize: "0.85rem" }}>
+                                                                    Min: {m.minutesPlayed || 0}' · Voto Match: {parsedVote}
+                                                                </span>
                                                             </div>
-                                                            <span style={{ color: "var(--cyan)", fontWeight: 700, fontSize: "0.85rem" }}>
-                                                                Min: {m.minutesPlayed || 0}' · Voto Match: {m.matchRating || "—"}
-                                                            </span>
-                                                        </div>
-                                                        <div style={{ fontSize: "0.8rem", color: "#d6dfd7", lineHeight: 1.6 }}>
-                                                            <strong>Offensiva:</strong> {m.goals || 0} Gol, {m.assists || 0} Assist, xG {m.xG || 0}, xA {m.xA || 0}, Tiri {m.shotsTotal || 0} ({m.shotsOnTarget || 0} in porta), Tocchi in area {m.touchesInOppBox || 0} <br/>
-                                                            <strong>Possesso:</strong> Passaggi {m.passesCompleted || 0}/{m.passesAttempted || 0} ({pctStr(m.passesCompleted, m.passesAttempted)}), Key Passes {m.keyPasses || 0}, Progressivi {m.progressivePasses || 0}, Dribbling {m.dribblesCompleted || 0}/{m.dribblesAttempted || 0} <br/>
-                                                            <strong>Difesa & Atletica:</strong> Contrasti {m.tacklesWon || 0}/{m.tacklesAttempted || 0}, Intercetti {m.interceptions || 0}, Recuperi {m.ballRecoveries || 0}, Duelli aerei {m.aerialDuelsWon || 0}/{m.aerialDuelsTotal || 0}, Distanza {m.distanceKm || 0} km, Vel. Max {m.topSpeedKmh || 0} km/h
-                                                        </div>
-                                                        {m.notes && (
-                                                            <div style={{ marginTop: "0.45rem", fontSize: "0.78rem", color: "var(--muted)", fontStyle: "italic" }}>
-                                                                Note: {m.notes}
+                                                            <div style={{ fontSize: "0.8rem", color: "#d6dfd7", lineHeight: 1.6 }}>
+                                                                <strong>Offensiva:</strong> {m.goals || 0} Gol, {m.assists || 0} Assist, xG {m.xG || 0}, xA {m.xA || 0}, Tiri {m.shotsTotal || 0} ({m.shotsOnTarget || 0} in porta), Tocchi in area {m.touchesInOppBox || 0} <br/>
+                                                                <strong>Possesso:</strong> Passaggi {m.passesCompleted || 0}/{m.passesAttempted || 0} ({pctStr(m.passesCompleted, m.passesAttempted)}), Key Passes {m.keyPasses || 0}, Progressivi {m.progressivePasses || 0}, Dribbling {m.dribblesCompleted || 0}/{m.dribblesAttempted || 0} <br/>
+                                                                <strong>Difesa & Atletica:</strong> Contrasti {m.tacklesWon || 0}/{m.tacklesAttempted || 0}, Intercetti {m.interceptions || 0}, Recuperi {m.ballRecoveries || 0}, Duelli aerei {m.aerialDuelsWon || 0}/{m.aerialDuelsTotal || 0}, Distanza {m.distanceKm || 0} km, Vel. Max {m.topSpeedKmh || 0} km/h
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                ))
+                                                            {m.notes && (
+                                                                <div style={{ marginTop: "0.45rem", fontSize: "0.78rem", color: "var(--muted)", fontStyle: "italic" }}>
+                                                                    Note: {m.notes}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })
                                             )}
                                         </div>
                                     </div>
                                 );
                             })()}
 
-                            {/* INSERIMENTO NUOVA PARTITA (MATCH ANALYSIS) */}
                             {appMode === "match_analysis" && maTab === "new_match" && (
                                 <div className="page-wrap">
                                     <button type="button" className="back-link" onClick={() => setMaTab("folders")}>
@@ -4047,7 +4687,6 @@
                                     </div>
 
                                     <form onSubmit={handleSaveMatch}>
-                                        {/* Intestazione Partita */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>🏟 Dati della Partita</span>
@@ -4059,20 +4698,24 @@
                                                         type="text"
                                                         required
                                                         className="field-input"
-                                                        placeholder="Es. Atalanta U17"
+                                                        placeholder="Es. Al-Hilal"
                                                         value={matchForm.opponent}
                                                         onChange={e => setMatchForm({ ...matchForm, opponent: e.target.value })}
                                                     />
                                                 </div>
                                                 <div className="field-col">
-                                                    <label>Competizione / Torneo</label>
+                                                    <label>Competizione / Campionato</label>
                                                     <input
                                                         type="text"
+                                                        list="match-leagues-list"
                                                         className="field-input"
-                                                        placeholder="Es. Campionato Regionale"
+                                                        placeholder="Es. Saudi Pro League"
                                                         value={matchForm.competition}
                                                         onChange={e => setMatchForm({ ...matchForm, competition: e.target.value })}
                                                     />
+                                                    <datalist id="match-leagues-list">
+                                                        {leaguesList.map(lg => <option key={lg} value={lg} />)}
+                                                    </datalist>
                                                 </div>
                                                 <div className="field-col">
                                                     <label>Data Partita</label>
@@ -4108,7 +4751,6 @@
                                             </div>
                                         </div>
 
-                                        {/* Selettore Giocatori nella partita (1 o più giocatori) */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>👥 Giocatori Analizzati in questa partita ({matchForm.playerPerformances.length})</span>
@@ -4165,7 +4807,7 @@
                                                         <option value="">-- Nuovo giocatore o scegli --</option>
                                                         {players.map(p => (
                                                             <option key={p.id} value={p.id}>
-                                                                {p.firstName} {p.lastName} ({p.role})
+                                                                {getCountryFlag(p.country)} {p.firstName} {p.lastName} ({p.role})
                                                             </option>
                                                         ))}
                                                     </select>
@@ -4175,7 +4817,7 @@
                                                     <input
                                                         type="text"
                                                         className="field-input"
-                                                        placeholder="Es. Marco Rossi"
+                                                        placeholder="Es. Cristiano Ronaldo"
                                                         value={currentPerf.playerName}
                                                         onChange={e => updateCurrentPerf({ playerName: e.target.value })}
                                                     />
@@ -4193,23 +4835,35 @@
                                                         <option value="Portiere">Portiere</option>
                                                     </select>
                                                 </div>
+
+                                                {/* VOTO PARTITA: qualsiasi decimale a 1 cifra (es. 7.8) */}
                                                 <div className="field-col">
-                                                    <label>Voto Partita (1-10)</label>
+                                                    <label>Voto Partita (1.0 - 10.0, 1 decimale)</label>
                                                     <input
                                                         type="number"
-                                                        step="0.5"
-                                                        min="1"
-                                                        max="10"
+                                                        step="0.1"
+                                                        min="1.0"
+                                                        max="10.0"
                                                         className="field-input"
-                                                        placeholder="Es. 7.5"
+                                                        placeholder="Es. 7.8"
                                                         value={currentPerf.matchRating}
-                                                        onChange={e => updateCurrentPerf({ matchRating: e.target.value })}
+                                                        onChange={e => {
+                                                            const raw = e.target.value;
+                                                            if (raw === "") {
+                                                                updateCurrentPerf({ matchRating: "" });
+                                                                return;
+                                                            }
+                                                            // Limita a massimo 1 cifra decimale
+                                                            const match = raw.match(/^\d{0,2}(?:\.\d?)?$/);
+                                                            if (match) {
+                                                                updateCurrentPerf({ matchRating: raw });
+                                                            }
+                                                        }}
                                                     />
                                                 </div>
                                             </div>
                                         </div>
 
-                                        {/* 1. DATI GENERALI E DISCIPLINARI */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>1. Dati Generali e Disciplinari</span>
@@ -4225,7 +4879,6 @@
                                             </div>
                                         </div>
 
-                                        {/* 2. FASE OFFENSIVA E FINALIZZAZIONE */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>2. Fase Offensiva e Finalizzazione</span>
@@ -4245,7 +4898,6 @@
                                             </div>
                                         </div>
 
-                                        {/* 3. COSTRUZIONE E POSSESSO */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>3. Costruzione e Possesso</span>
@@ -4269,7 +4921,6 @@
                                             </div>
                                         </div>
 
-                                        {/* 4. FASE DIFENSIVA */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>4. Fase Difensiva</span>
@@ -4289,7 +4940,6 @@
                                             </div>
                                         </div>
 
-                                        {/* 5. DATI ATLETICI, POSIZIONE & HEATMAP */}
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>5. Dati Atletici, Heatmap & Foto Partita</span>
@@ -4302,7 +4952,6 @@
                                                         <div className="field-col"><label>Numero di sprint</label><input type="number" className="field-input" value={currentPerf.sprints} onChange={e => updateCurrentPerf({ sprints: e.target.value })} /></div>
                                                     </div>
 
-                                                    {/* EXTRA PER RUOLO: PORTIERI & ATTACCANTI */}
                                                     <div style={{ marginTop: "0.8rem", paddingTop: "0.8rem", borderTop: "1px solid var(--border)" }}>
                                                         <p className="eyebrow-cyan">EXTRA PER RUOLO ({currentPerf.role.toUpperCase()})</p>
                                                         {currentPerf.role === "Portiere" ? (
@@ -4381,7 +5030,6 @@
                                 </div>
                             )}
 
-                            {/* STORICO PARTITE */}
                             {appMode === "match_analysis" && maTab === "matches_list" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -4547,9 +5195,6 @@
         }
         const root = ReactDOM.createRoot(document.getElementById("root"));
         root.render(<App />);
-    </script>
-</body>
-</html>
     </script>
 </body>
 </html>
