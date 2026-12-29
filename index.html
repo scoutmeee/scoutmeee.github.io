@@ -1111,7 +1111,7 @@
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
         }
 
-        .modal-bg {
+        .modal-backdrop, .modal-bg {
             position: fixed;
             inset: 0;
             background: rgba(0, 0, 0, 0.78);
@@ -1156,7 +1156,7 @@
 <body>
     <div id="root"></div>
     <script type="text/babel">
-        const { useState, useEffect, useMemo } = React;
+        const { useState, useEffect, useMemo, useRef } = React;
         const DEFAULT_SPACE_ID = "staff-principale";
         const ITALIAN_REGIONS = [
             "Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagna",
