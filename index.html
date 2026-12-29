@@ -1101,15 +1101,13 @@
     <script type="text/babel">
         const { useState, useEffect, useMemo } = React;
         const DEFAULT_SPACE_ID = "staff-principale";
-
         const ITALIAN_REGIONS = [
             "Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagna",
             "Friuli-Venezia Giulia", "Lazio", "Liguria", "Lombardia", "Marche",
             "Molise", "Piemonte", "Puglia", "Sardegna", "Sicilia",
             "Toscana", "Trentino-Alto Adige", "Umbria", "Valle d'Aosta", "Veneto"
         ];
-
-        // Paesi esteri & Italia con bandiera e campionati predefiniti
+        // Paesi esteri & Italia con bandiera e campionati predefiniti (fixato typo resignFlag su Corea del Sud)
         const WORLD_COUNTRIES = [
             { name: "Italia", flag: "🇮🇹", leagues: ["Serie A", "Serie B", "Serie C", "Primavera 1"] },
             { name: "Portogallo", flag: "🇵🇹", leagues: ["Liga Portugal", "Liga Portugal 2"] },
@@ -1133,13 +1131,12 @@
             { name: "Polonia", flag: "🇵🇱", leagues: ["Ekstraklasa"] },
             { name: "Marocco", flag: "🇲🇦", leagues: ["Botola Pro"] },
             { name: "Giappone", flag: "🇯🇵", leagues: ["J1 League"] },
-            { name: "Corea del Sud", flag: "🇰🇷", resignFlag: "🇰🇷", leagues: ["K League 1"] },
+            { name: "Corea del Sud", flag: "🇰🇷", leagues: ["K League 1"] },
             { name: "Uruguay", flag: "🇺🇾", leagues: ["Primera División"] },
             { name: "Colombia", flag: "🇨🇴", leagues: ["Categoría Primera A"] },
             { name: "Messico", flag: "🇲🇽", leagues: ["Liga MX"] },
             { name: "Altro Paese", flag: "🌍", leagues: ["Campionato Estero"] }
         ];
-
         function getCountryFlag(countryName = "") {
             const clean = (countryName || "").trim().toLowerCase();
             if (!clean) return "";
@@ -1154,21 +1151,19 @@
             };
             return aliases[clean] || "🌍";
         }
-
         const KEYS = {
             USERS: "scouting_auth_users_v1",
             GOOGLE_EMAILS: "scouting_google_emails_v1",
             SESSION: "scouting_auth_session_v1",
             GEO_CACHE: "scouting_geo_cache_v1"
         };
-
-        // FIX LOGO: punto verde ben distanziato dall'ultima 'e' senza sovrapposizioni
+        // FIX LOGO: punto verde ben distanziato dall'ultima 'e' per massima leggibilità
         function BrandLogo({ height = 34 }) {
             return (
                 <svg
                     className="brand-logo-svg"
                     style={{ height: `${height}px` }}
-                    viewBox="0 0 255 56"
+                    viewBox="0 0 270 56"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                     aria-label="ScoutMeee."
@@ -1184,11 +1179,10 @@
                     >
                         ScoutMeee
                     </text>
-                    <circle cx="234" cy="36" r="6.5" fill="#76c400" />
+                    <circle cx="250" cy="36" r="6.5" fill="#76c400" />
                 </svg>
             );
         }
-
         function userScopedKey(userId, suffix) {
             const clean = (userId || "guest").trim().toLowerCase().replace(/[^a-z0-9@._-]/g, "_");
             return `scouting_u_${clean}_${suffix}`;
@@ -1229,7 +1223,6 @@
             }
             return fallbackHash(cleanPw);
         }
-
         const ATTRS = {
             TECNICA: [
                 "Colpi di testa", "Contrasti", "Controllo di palla",
@@ -1261,8 +1254,6 @@
                 "Rimesse", "Rinvii", "Uno contro uno", "Uscite"
             ]
         };
-
-        // Pesi equilibrati per ruolo: valorizza le skill chiave del ruolo senza penalizzare eccessivamente chi non ha ancora compilato tutto
         const ROLE_WEIGHTS = {
             Attaccante: {
                 "Finalizzazione": 2.3, "Senza palla": 2.0, "Freddezza": 1.8,
@@ -1287,7 +1278,6 @@
                 "Rinvii": 1.4, "Passaggi": 1.4
             }
         };
-
         function getRoleCategories(role) {
             if (role === "Portiere") {
                 return [
@@ -1304,7 +1294,6 @@
                 { id: "FISICO", title: "Fisico", items: ATTRS.FISICO }
             ];
         }
-
         function initAttributes() {
             const set = new Set([
                 ...ATTRS.TECNICA, ...ATTRS.TECNICA_PORTIERE, ...ATTRS.CALCI_PIAZZATI,
@@ -1314,7 +1303,6 @@
             set.forEach(k => { out[k] = null; });
             return out;
         }
-
         function getAge(dobStr) {
             if (!dobStr) return null;
             const d = new Date(dobStr);
@@ -1325,7 +1313,6 @@
             if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
             return a;
         }
-
         function formatFootCodeAndScore(player) {
             const strongSide = player.strongFoot || player.preferredFoot || "Destro";
             const strongVal = player.strongFootRating ?? player.footAbility ?? 5;
@@ -1337,7 +1324,6 @@
             }
             return `${code} · ${strongVal}/10 (Deb. ${weakVal}/10)`;
         }
-
         function scoreColorClass(val) {
             if (val === null || val === undefined || val === "" || val === "?") return "v-none";
             const n = Number(val);
@@ -1347,21 +1333,17 @@
             if (n <= 15) return "v-yellow";
             return "v-green";
         }
-
         function countEvaluated(role, attrs) {
             const items = getRoleCategories(role).flatMap(c => c.items);
             const done = items.filter(k => attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== "" && attrs[k] !== "?").length;
             return { done, total: items.length };
         }
-
-        // Sistema di valutazione equilibrato in base al ruolo + coerenza interna delle macro-aree
         function computeOfficialRating(role, attrs, weakFootRating = null) {
             const items = getRoleCategories(role).flatMap(c => c.items);
             const weights = ROLE_WEIGHTS[role] || {};
             let sum = 0;
             let wSum = 0;
             const evaluatedVals = [];
-
             items.forEach(k => {
                 const v = attrs[k];
                 if (v !== null && v !== undefined && v !== "" && v !== "?") {
@@ -1375,28 +1357,19 @@
                     }
                 }
             });
-
             if (wSum === 0 || evaluatedVals.length === 0) return null;
-
             const weightedAvg20 = sum / wSum;
-            // Bilanciamento con equilibrio tra macro-aree (evita picchi isolati sbilanciati)
             const meanVal = evaluatedVals.reduce((a, b) => a + b, 0) / evaluatedVals.length;
             const variance = evaluatedVals.reduce((acc, val) => acc + Math.pow(val - meanVal, 2), 0) / evaluatedVals.length;
             const stdDev = Math.sqrt(variance);
-            // Penalità lieve solo se la deviazione standard è molto alta (giocatore molto squilibrato)
             const imbalancePenalty = stdDev > 4.5 ? Math.min(6, (stdDev - 4.5) * 1.1) : 0;
-
             let rawScore = ((weightedAvg20 / 20) * 100) - imbalancePenalty;
-
             if (weakFootRating !== null && weakFootRating !== undefined && !isNaN(Number(weakFootRating))) {
                 const wf = Math.max(1, Math.min(10, Number(weakFootRating)));
                 rawScore += (wf - 5) * 0.35;
             }
-
             return Math.max(1, Math.min(100, Math.round(rawScore)));
         }
-
-        // Calcolo assi Radar (0-20): Tecnica, Calci piazzati, Psicologia, Fisico, Piede debole
         function computeRadarProfile(player) {
             const attrs = player?.attributes || {};
             const avgOf = (list) => {
@@ -1413,7 +1386,6 @@
             const setPiecesList = player?.role === "Portiere"
                 ? ATTRS.TECNICA_PORTIERE
                 : ATTRS.CALCI_PIAZZATI;
-
             const tecnica = avgOf(techList);
             const calciPiazzati = avgOf(setPiecesList);
             const psicologia = avgOf(ATTRS.PSICOLOGIA);
@@ -1422,7 +1394,6 @@
             const piedeDebole = (weakRaw !== null && weakRaw !== undefined && weakRaw !== "" && !isNaN(Number(weakRaw)))
                 ? Number((Math.max(1, Math.min(10, Number(weakRaw))) * 2).toFixed(1))
                 : null;
-
             return [
                 { key: "tecnica", label: "Tecnica", val: tecnica, display: tecnica !== null ? `${tecnica}/20` : "N/D" },
                 { key: "calciPiazzati", label: "Calci piazzati", val: calciPiazzati, display: calciPiazzati !== null ? `${calciPiazzati}/20` : "N/D" },
@@ -1431,8 +1402,6 @@
                 { key: "piedeDebole", label: "Piede debole", val: piedeDebole, display: weakRaw ? `${weakRaw}/10 (${piedeDebole}/20)` : "N/D" }
             ];
         }
-
-        // Helper per spezzare testi lunghi su canvas senza farli uscire dai bordi
         function drawFittedText(ctx, text, x, y, maxWidth, fontStr, color) {
             ctx.save();
             ctx.font = fontStr;
@@ -1449,7 +1418,6 @@
             ctx.fillText(str + "…", x, y);
             ctx.restore();
         }
-
         function RadarChartSVG({ seriesList, size = 320 }) {
             const cx = size / 2;
             const cy = size / 2 + 6;
@@ -1538,8 +1506,6 @@
                 </svg>
             );
         }
-
-        // PNG ordinato e con controllo rigoroso dei bordi per singolo giocatore o confronto a 2
         function exportRadarCardPng({ playersToDraw, filename = "scoutmeee-radar.png" }) {
             const isCompare = playersToDraw.length > 1;
             const width = isCompare ? 1200 : 900;
@@ -1548,24 +1514,19 @@
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext("2d");
-
-            // Sfondo card
             ctx.fillStyle = "#080f09";
             ctx.fillRect(0, 0, width, height);
             ctx.strokeStyle = "#263b29";
             ctx.lineWidth = 3;
             ctx.strokeRect(16, 16, width - 32, height - 32);
-
-            // Header Brand ScoutMeee. (con punto verde ben distanziato)
             ctx.fillStyle = "#ffffff";
             ctx.font = "800 34px 'Barlow Condensed', sans-serif";
             ctx.fillText("ScoutMeee", 40, 56);
             const brandW = ctx.measureText("ScoutMeee").width;
             ctx.fillStyle = "#76c400";
             ctx.beginPath();
-            ctx.arc(40 + brandW + 12, 49, 6, 0, Math.PI * 2);
+            ctx.arc(40 + brandW + 16, 49, 6, 0, Math.PI * 2);
             ctx.fill();
-
             drawFittedText(
                 ctx,
                 isCompare ? "SCHEDA COMPARATIVA & PROFILO RADAR" : "PROFILO TECNICO-ATLETICO & RADAR",
@@ -1575,12 +1536,10 @@
                 "600 13px Inter, sans-serif",
                 "#8da08e"
             );
-
             const palette = [
                 { stroke: "#e2f538", fill: "rgba(226, 245, 56, 0.24)" },
                 { stroke: "#38bdf8", fill: "rgba(56, 189, 248, 0.24)" }
             ];
-
             playersToDraw.forEach((pl, idx) => {
                 const colWidth = isCompare ? (width - 100) / 2 : (width - 80);
                 const baseX = idx === 0 ? 40 : 40 + colWidth + 20;
@@ -1588,16 +1547,13 @@
                 const ovr = computeOfficialRating(pl.role, pl.attributes || {}, pl.weakFootRating);
                 const flag = getCountryFlag(pl.country);
                 const age = getAge(pl.birthDate);
-
                 ctx.fillStyle = "#0e170f";
                 ctx.fillRect(baseX, 96, colWidth, 68);
                 ctx.strokeStyle = "#1e2d20";
                 ctx.lineWidth = 1.5;
                 ctx.strokeRect(baseX, 96, colWidth, 68);
-
                 ctx.fillStyle = col.stroke;
                 ctx.fillRect(baseX, 96, 8, 68);
-
                 const textMaxW = colWidth - 102;
                 drawFittedText(
                     ctx,
@@ -1608,7 +1564,6 @@
                     "700 20px Inter, sans-serif",
                     "#ffffff"
                 );
-
                 const subInfo = [
                     pl.role,
                     pl.team || "Senza squadra",
@@ -1616,7 +1571,6 @@
                     age !== null ? `${age}a` : "",
                     pl.heightCm ? `${pl.heightCm}cm` : ""
                 ].filter(Boolean).join(" · ");
-
                 drawFittedText(
                     ctx,
                     subInfo,
@@ -1626,8 +1580,6 @@
                     "500 13px Inter, sans-serif",
                     "#9fb0a0"
                 );
-
-                // Badge OVR allineato a destra dentro il box
                 const badgeX = baseX + colWidth - 74;
                 ctx.fillStyle = ovr !== null ? "#f5c542" : "#152016";
                 ctx.fillRect(badgeX, 103, 62, 54);
@@ -1637,15 +1589,12 @@
                 ctx.fillText(ovr !== null ? String(ovr) : "—", badgeX + 31, 139);
                 ctx.textAlign = "left";
             });
-
-            // Radar a sinistra
             const radarCx = isCompare ? 285 : 255;
             const radarCy = 445;
             const radarR = 165;
             const axes = ["Tecnica", "Calci piazzati", "Psicologia", "Fisico", "Piede debole"];
             const n = axes.length;
             const angleFor = (i) => (-Math.PI / 2) + (2 * Math.PI * i) / n;
-
             [0.25, 0.5, 0.75, 1].forEach((lv, lIdx) => {
                 ctx.beginPath();
                 axes.forEach((_, i) => {
@@ -1660,7 +1609,6 @@
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
             });
-
             axes.forEach((lbl, i) => {
                 const ang = angleFor(i);
                 const ox = radarCx + radarR * Math.cos(ang);
@@ -1670,7 +1618,6 @@
                 ctx.lineTo(ox, oy);
                 ctx.strokeStyle = "#223325";
                 ctx.stroke();
-
                 const lx = radarCx + (radarR + 36) * Math.cos(ang);
                 const ly = radarCy + (radarR + 24) * Math.sin(ang);
                 ctx.fillStyle = "#e6efe7";
@@ -1679,7 +1626,6 @@
                 ctx.fillText(lbl, lx, ly);
             });
             ctx.textAlign = "left";
-
             const profiles = playersToDraw.map(p => computeRadarProfile(p));
             profiles.forEach((prof, pIdx) => {
                 const col = palette[pIdx % palette.length];
@@ -1699,19 +1645,15 @@
                 ctx.lineWidth = 3;
                 ctx.stroke();
             });
-
-            // Tabella ordinata a destra con margine di sicurezza
             const tableX = isCompare ? 545 : 495;
             const tableW = width - tableX - 40;
             const tableY = 186;
             const tableH = 525;
-
             ctx.fillStyle = "#0e170f";
             ctx.fillRect(tableX, tableY, tableW, tableH);
             ctx.strokeStyle = "#1e2d20";
             ctx.lineWidth = 1.5;
             ctx.strokeRect(tableX, tableY, tableW, tableH);
-
             drawFittedText(
                 ctx,
                 "VALORI NUMERICI MACRO-AREE & DETTAGLI",
@@ -1721,11 +1663,9 @@
                 "700 13px Inter, sans-serif",
                 "#e2f538"
             );
-
             axes.forEach((lbl, i) => {
                 const rowY = tableY + 74 + i * 58;
                 drawFittedText(ctx, lbl, tableX + 20, rowY, 175, "600 14px Inter, sans-serif", "#d6dfd7");
-
                 profiles.forEach((prof, pIdx) => {
                     const ax = prof[i];
                     const col = palette[pIdx % palette.length];
@@ -1741,15 +1681,12 @@
                         ax.val !== null ? col.stroke : "#7f8f80"
                     );
                 });
-
                 ctx.strokeStyle = "#19261b";
                 ctx.beginPath();
                 ctx.moveTo(tableX + 20, rowY + 18);
                 ctx.lineTo(tableX + tableW - 20, rowY + 18);
                 ctx.stroke();
             });
-
-            // Riepilogo in basso nella tabella senza uscire dai bordi
             playersToDraw.forEach((pl, pIdx) => {
                 const fy = tableY + 382 + pIdx * 52;
                 const flag = getCountryFlag(pl.country);
@@ -1773,13 +1710,11 @@
                     "#9fb0a0"
                 );
             });
-
             const link = document.createElement("a");
             link.download = filename;
             link.href = canvas.toDataURL("image/png");
             link.click();
         }
-
         function haversineKm(lat1, lon1, lat2, lon2) {
             const R = 6371;
             const toRad = x => (x * Math.PI) / 180;
@@ -1790,7 +1725,6 @@
                 Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
             return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
-
         async function geocodePlace(placeStr, cache, setCache) {
             const cleaned = (placeStr || "").trim().toLowerCase();
             if (!cleaned) return null;
@@ -1811,7 +1745,6 @@
             }
             return null;
         }
-
         function fallbackCrest(teamName = "FC") {
             const code = (teamName || "FC").replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() || "FC";
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
@@ -1822,13 +1755,11 @@
             </svg>`;
             return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
         }
-
         function getInitials(firstName = "", lastName = "") {
             const f = (firstName || "").trim().charAt(0).toUpperCase();
             const l = (lastName || "").trim().charAt(0).toUpperCase();
             return `${f}${l}` || "G";
         }
-
         function normalizeSpaceCode(raw) {
             return (raw || "")
                 .trim()
@@ -1836,7 +1767,6 @@
                 .replace(/[^a-z0-9-_]+/g, "-")
                 .replace(/^-+|-+$/g, "");
         }
-
         function readJsonArray(key) {
             try {
                 const v = JSON.parse(localStorage.getItem(key));
@@ -1845,7 +1775,6 @@
                 return [];
             }
         }
-
         function readJsonObj(key, fallback = {}) {
             try {
                 const v = JSON.parse(localStorage.getItem(key));
@@ -1854,7 +1783,6 @@
                 return fallback;
             }
         }
-
         function loadSpaceGovernance(spaceId, fallbackOwner = "") {
             const raw = readJsonObj(spaceMetaKey(spaceId), {});
             const owner = raw.owner || fallbackOwner || "";
@@ -1863,11 +1791,9 @@
             const name = raw.name || (spaceId === DEFAULT_SPACE_ID ? "Staff Principale" : `Gruppo ${spaceId.toUpperCase()}`);
             return { id: spaceId, name, owner, members, kicked };
         }
-
         function saveSpaceGovernance(spaceId, meta) {
             localStorage.setItem(spaceMetaKey(spaceId), JSON.stringify(meta));
         }
-
         function createEmptyMatchPlayerStat(playerId = "", playerName = "", role = "Attaccante") {
             return {
                 id: `mps-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1920,6 +1846,7 @@
                 topSpeedKmh: "",
                 sprints: "",
                 heatmapPoints: [],
+                heatmapImage: "",
                 gkSaves: "",
                 gkSavesInsideBox: "",
                 gkPsxgPrevented: "",
@@ -1931,20 +1858,17 @@
                 photos: []
             };
         }
-
         function numOrZero(v) {
             const n = parseFloat(v);
             return isNaN(n) ? 0 : n;
         }
-
         function pctStr(done, total) {
             const d = numOrZero(done);
             const t = numOrZero(total);
             if (t <= 0) return "—";
             return `${Math.round((d / t) * 100)}%`;
         }
-
-        function InteractiveHeatmap({ points = [], onChange, readOnly = false }) {
+        function InteractiveHeatmap({ points = [], heatmapImage = "", onChange, onImageChange, readOnly = false }) {
             const handlePitchClick = (e) => {
                 if (readOnly || !onChange) return;
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -1954,38 +1878,84 @@
             };
             return (
                 <div>
-                    <div className="pitch-box" onClick={handlePitchClick} title={readOnly ? "Mappa di calore" : "Clicca sul campo per aggiungere zone calde"}>
-                        <svg width="100%" height="100%" viewBox="0 0 68 105" preserveAspectRatio="none">
-                            <rect x="2" y="2" width="64" height="101" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
-                            <line x1="2" y1="52.5" x2="66" y2="52.5" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
-                            <circle cx="34" cy="52.5" r="9.15" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
-                            <rect x="13.8" y="2" width="40.4" height="16.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
-                            <rect x="13.8" y="86.5" width="40.4" height="16.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
-                            <defs>
-                                <radialGradient id="heatGrad">
-                                    <stop offset="0%" stopColor="rgba(239, 68, 68, 0.85)" />
-                                    <stop offset="45%" stopColor="rgba(249, 115, 22, 0.55)" />
-                                    <stop offset="80%" stopColor="rgba(234, 179, 8, 0.22)" />
-                                    <stop offset="100%" stopColor="rgba(234, 179, 8, 0)" />
-                                </radialGradient>
-                            </defs>
-                            {points.map((pt, idx) => (
-                                <circle
-                                    key={idx}
-                                    cx={(pt.x / 100) * 68}
-                                    cy={(pt.y / 100) * 105}
-                                    r="9"
-                                    fill="url(#heatGrad)"
-                                />
-                            ))}
-                        </svg>
-                    </div>
+                    {heatmapImage ? (
+                        <div style={{ marginBottom: "0.6rem", position: "relative" }}>
+                            <img
+                                src={heatmapImage}
+                                alt="Screenshot Heatmap"
+                                style={{
+                                    width: "100%",
+                                    maxWidth: "440px",
+                                    borderRadius: "10px",
+                                    border: "2px solid var(--cyan)",
+                                    display: "block"
+                                }}
+                            />
+                            {!readOnly && onImageChange && (
+                                <button
+                                    type="button"
+                                    className="btn-danger"
+                                    style={{ marginTop: "0.4rem", padding: "0.25rem 0.55rem", fontSize: "0.74rem" }}
+                                    onClick={() => onImageChange("")}
+                                >
+                                    Rimuovi screenshot heatmap
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="pitch-box" onClick={handlePitchClick} title={readOnly ? "Mappa di calore" : "Clicca sul campo per aggiungere zone calde"}>
+                            <svg width="100%" height="100%" viewBox="0 0 68 105" preserveAspectRatio="none">
+                                <rect x="2" y="2" width="64" height="101" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
+                                <line x1="2" y1="52.5" x2="66" y2="52.5" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
+                                <circle cx="34" cy="52.5" r="9.15" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
+                                <rect x="13.8" y="2" width="40.4" height="16.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
+                                <rect x="13.8" y="86.5" width="40.4" height="16.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.6" />
+                                <defs>
+                                    <radialGradient id="heatGrad">
+                                        <stop offset="0%" stopColor="rgba(239, 68, 68, 0.85)" />
+                                        <stop offset="45%" stopColor="rgba(249, 115, 22, 0.55)" />
+                                        <stop offset="80%" stopColor="rgba(234, 179, 8, 0.22)" />
+                                        <stop offset="100%" stopColor="rgba(234, 179, 8, 0)" />
+                                    </radialGradient>
+                                </defs>
+                                {points.map((pt, idx) => (
+                                    <circle
+                                        key={idx}
+                                        cx={(pt.x / 100) * 68}
+                                        cy={(pt.y / 100) * 105}
+                                        r="9"
+                                        fill="url(#heatGrad)"
+                                    />
+                                ))}
+                            </svg>
+                        </div>
+                    )}
                     {!readOnly && (
-                        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem", alignItems: "center" }}>
-                            <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
-                                Zone inserite: <strong>{points.length}</strong> (clicca sul campo)
-                            </span>
-                            {points.length > 0 && (
+                        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                            {!heatmapImage && (
+                                <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                                    Zone inserite: <strong>{points.length}</strong> (clicca sul campo)
+                                </span>
+                            )}
+                            {onImageChange && (
+                                <label className="btn-outline" style={{ padding: "0.25rem 0.55rem", fontSize: "0.74rem", cursor: "pointer" }}>
+                                    📷 Carica Screenshot Heatmap
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: "none" }}
+                                        onChange={e => {
+                                            const f = e.target.files?.[0];
+                                            if (!f) return;
+                                            const r = new FileReader();
+                                            r.onload = () => onImageChange(r.result);
+                                            r.readAsDataURL(f);
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </label>
+                            )}
+                            {points.length > 0 && !heatmapImage && (
                                 <button
                                     type="button"
                                     className="btn-outline"
@@ -2000,7 +1970,6 @@
                 </div>
             );
         }
-
         function App() {
             const [users, setUsers] = useState(() => readJsonObj(KEYS.USERS, {}));
             const [googleEmails, setGoogleEmails] = useState(() => readJsonArray(KEYS.GOOGLE_EMAILS));
@@ -2012,7 +1981,6 @@
             const [googlePickerOpen, setGooglePickerOpen] = useState(false);
             const [directGoogleEmail, setDirectGoogleEmail] = useState("");
             const [switchAccountOpen, setSwitchAccountOpen] = useState(false);
-
             const inviteCodeFromUrl = useMemo(() => {
                 try {
                     const params = new URLSearchParams(window.location.search);
@@ -2021,7 +1989,6 @@
                     return "";
                 }
             }, []);
-
             const [spaces, setSpaces] = useState(() => [{ id: DEFAULT_SPACE_ID, name: "Staff Principale" }]);
             const [activeSpaceId, setActiveSpaceId] = useState(() => inviteCodeFromUrl || DEFAULT_SPACE_ID);
             const [spaceGov, setSpaceGov] = useState(() => loadSpaceGovernance(inviteCodeFromUrl || DEFAULT_SPACE_ID));
@@ -2029,40 +1996,29 @@
             const [newSpaceTitle, setNewSpaceTitle] = useState("");
             const [joinCodeInput, setJoinCodeInput] = useState(inviteCodeFromUrl || "");
             const [copiedInvite, setCopiedInvite] = useState(false);
-
-            // Database personale Squadre & Campionati
-            // teamLogos: { [nomeSquadra]: dataUrlLogo }
-            // customClubsDb: [{ id, name, country, league, logo }]
-            // customLeaguesDb: [{ id, name, country }]
             const [teamLogos, setTeamLogos] = useState({});
             const [customClubsDb, setCustomClubsDb] = useState([]);
             const [customLeaguesDb, setCustomLeaguesDb] = useState([]);
-
-            // Form per aggiungere squadra o campionato nel proprio database
             const [dbClubName, setDbClubName] = useState("");
             const [dbClubCountry, setDbClubCountry] = useState("Portogallo");
             const [dbClubLeague, setDbClubLeague] = useState("Saudi Pro League");
             const [dbClubLogo, setDbClubLogo] = useState("");
-
             const [dbLeagueName, setDbLeagueName] = useState("");
             const [dbLeagueCountry, setDbLeagueCountry] = useState("Arabia Saudita");
-
             const [players, setPlayers] = useState([]);
             const [matches, setMatches] = useState([]);
             const [activityLog, setActivityLog] = useState([]);
             const [geoCache, setGeoCache] = useState(() => readJsonObj(KEYS.GEO_CACHE, {}));
-
             const [appMode, setAppMode] = useState("scouting");
-            const [view, setView] = useState("observations"); // "observations" | "sheet" | "members" | "activity" | "tools" | "clubs_db"
+            const [view, setView] = useState("observations");
             const [maTab, setMaTab] = useState("folders");
             const [selectedFolderPlayerId, setSelectedFolderPlayerId] = useState(null);
-
             const [editingId, setEditingId] = useState(null);
             const [logFilterText, setLogFilterText] = useState("");
             const [logFilterActor, setLogFilterActor] = useState("");
             const [compareA, setCompareA] = useState("");
             const [compareB, setCompareB] = useState("");
-
+            const [importingScreens, setImportingScreens] = useState(false);
             const [matchForm, setMatchForm] = useState({
                 opponent: "",
                 competition: "",
@@ -2074,7 +2030,6 @@
                 playerPerformances: [createEmptyMatchPlayerStat()]
             });
             const [activePerfIdx, setActivePerfIdx] = useState(0);
-
             const emptyForm = {
                 firstName: "",
                 lastName: "",
@@ -2099,8 +2054,6 @@
                 attributes: initAttributes()
             };
             const [form, setForm] = useState(emptyForm);
-
-            // Filtri Osservazioni
             const [qText, setQText] = useState("");
             const [fCountry, setFCountry] = useState("");
             const [fLeague, setFLeague] = useState("");
@@ -2118,7 +2071,6 @@
             const [fStatMin, setFStatMin] = useState(1);
             const [sortBy, setSortBy] = useState("ovr");
             const [sortAsc, setSortAsc] = useState(false);
-
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(KEYS.SESSION, currentUser);
@@ -2131,7 +2083,6 @@
                 setTeamLogos(readJsonObj(userScopedKey(currentUser, "team_logos"), {}));
                 setCustomClubsDb(readJsonArray(userScopedKey(currentUser, "custom_clubs_db")));
                 setCustomLeaguesDb(readJsonArray(userScopedKey(currentUser, "custom_leagues_db")));
-
                 if (inviteCodeFromUrl) {
                     setActiveSpaceId(inviteCodeFromUrl);
                 } else {
@@ -2139,27 +2090,22 @@
                     setActiveSpaceId(lastSp || DEFAULT_SPACE_ID);
                 }
             }, [currentUser, inviteCodeFromUrl]);
-
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "spaces"), JSON.stringify(spaces));
             }, [spaces, currentUser]);
-
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "team_logos"), JSON.stringify(teamLogos));
             }, [teamLogos, currentUser]);
-
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "custom_clubs_db"), JSON.stringify(customClubsDb));
             }, [customClubsDb, currentUser]);
-
             useEffect(() => {
                 if (!currentUser) return;
                 localStorage.setItem(userScopedKey(currentUser, "custom_leagues_db"), JSON.stringify(customLeaguesDb));
             }, [customLeaguesDb, currentUser]);
-
             useEffect(() => {
                 if (!currentUser || !activeSpaceId) return;
                 const gov = loadSpaceGovernance(activeSpaceId, currentUser);
@@ -2184,7 +2130,6 @@
                 setView("observations");
                 setEditingId(null);
             }, [activeSpaceId, currentUser]);
-
             function appendActivity(actionLabel, targetLabel) {
                 const entry = {
                     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2199,7 +2144,6 @@
                     return next;
                 });
             }
-
             async function handleAuthSubmit(e) {
                 e.preventDefault();
                 setAuthError("");
@@ -2247,7 +2191,6 @@
                     setSwitchAccountOpen(false);
                 }
             }
-
             function completeGoogleEmailLogin(rawEmail) {
                 const cleanEmail = (rawEmail || "").trim().toLowerCase();
                 if (!cleanEmail || !cleanEmail.includes("@")) {
@@ -2262,13 +2205,11 @@
                 setAuthError("");
                 setCurrentUser(cleanEmail);
             }
-
             function handleLogoutOrSwitch() {
                 setSwitchAccountOpen(false);
                 setCurrentUser("");
                 localStorage.removeItem(KEYS.SESSION);
             }
-
             function registerSpaceByCode(rawCode, customName = "", isCreatingNew = false) {
                 const code = normalizeSpaceCode(rawCode);
                 if (!code) return;
@@ -2295,7 +2236,6 @@
                 setJoinCodeInput("");
                 setSpaceModalOpen(false);
             }
-
             function handleKickMember(memberEmail) {
                 if (!isSpaceOwner) return;
                 if (memberEmail.toLowerCase() === currentUser.toLowerCase()) return;
@@ -2308,7 +2248,6 @@
                 setSpaceGov(updatedGov);
                 appendActivity("ha espulso dal gruppo", memberEmail);
             }
-
             function handleRestoreKickedMember(memberEmail) {
                 if (!isSpaceOwner) return;
                 const updatedGov = {
@@ -2320,19 +2259,16 @@
                 setSpaceGov(updatedGov);
                 appendActivity("ha riammesso nel gruppo", memberEmail);
             }
-
             function getInviteLink(code) {
                 const base = `${window.location.origin}${window.location.pathname}`;
                 return `${base}?space=${encodeURIComponent(code)}`;
             }
-
             function copyInviteLink(code) {
                 const link = getInviteLink(code);
                 navigator.clipboard?.writeText(link).catch(() => {});
                 setCopiedInvite(true);
                 setTimeout(() => setCopiedInvite(false), 1800);
             }
-
             useEffect(() => {
                 let active = true;
                 const place = fAreaQuery.trim();
@@ -2350,8 +2286,6 @@
                     clearTimeout(timer);
                 };
             }, [fAreaQuery, fRadiusKm]);
-
-            // Ricorda automaticamente squadra, logo, campionato e paese salvati nel DB personale
             function handleTeamSelectOrType(rawName) {
                 const clean = (rawName || "").trim();
                 const savedClub = customClubsDb.find(c => c.name.toLowerCase() === clean.toLowerCase());
@@ -2364,7 +2298,6 @@
                     league: savedClub?.league || prev.league
                 }));
             }
-
             function handleTeamLogoUpload(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2394,7 +2327,6 @@
                 };
                 reader.readAsDataURL(file);
             }
-
             function handleAddClubToDb(e) {
                 e.preventDefault();
                 const cleanName = dbClubName.trim();
@@ -2417,7 +2349,6 @@
                 setDbClubName("");
                 setDbClubLogo("");
             }
-
             function handleAddLeagueToDb(e) {
                 e.preventDefault();
                 const cleanLeague = dbLeagueName.trim();
@@ -2435,7 +2366,6 @@
                 appendActivity("ha aggiunto il campionato", `${cleanLeague} (${dbLeagueCountry})`);
                 setDbLeagueName("");
             }
-
             function startCreateSheet() {
                 setAppMode("scouting");
                 setEditingId(null);
@@ -2443,7 +2373,6 @@
                 setView("sheet");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
-
             function startEditSheet(player) {
                 setAppMode("scouting");
                 setEditingId(player.id);
@@ -2474,7 +2403,6 @@
                 setView("sheet");
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
-
             function togglePlayerFavorite(e, playerId) {
                 e.stopPropagation();
                 const target = players.find(p => p.id === playerId);
@@ -2485,7 +2413,6 @@
                     appendActivity(!target.favorite ? "ha aggiunto ai preferiti" : "ha rimosso dai preferiti", `${target.firstName} ${target.lastName}`);
                 }
             }
-
             function resetAllFilters() {
                 setQText("");
                 setFCountry("");
@@ -2501,7 +2428,6 @@
                 setFStat("");
                 setFStatMin(1);
             }
-
             function handleAttrChange(attrName, rawValue) {
                 const str = String(rawValue ?? "").trim();
                 if (str === "" || str === "?") {
@@ -2513,14 +2439,12 @@
                 const clamped = Math.max(1, Math.min(20, parsed));
                 setForm(prev => ({ ...prev, attributes: { ...prev.attributes, [attrName]: clamped } }));
             }
-
             function toggleUnknown(attrName) {
                 setForm(prev => ({
                     ...prev,
                     attributes: { ...prev.attributes, [attrName]: null }
                 }));
             }
-
             function handlePhotoFile(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2528,7 +2452,6 @@
                 reader.onload = () => setForm(prev => ({ ...prev, photo: reader.result }));
                 reader.readAsDataURL(file);
             }
-
             function handleExtraPhotos(e) {
                 const files = Array.from(e.target.files || []);
                 files.forEach(file => {
@@ -2544,7 +2467,6 @@
                 });
                 e.target.value = "";
             }
-
             function handleExtraVideos(e) {
                 const files = Array.from(e.target.files || []);
                 files.forEach(file => {
@@ -2560,7 +2482,6 @@
                 });
                 e.target.value = "";
             }
-
             async function handleSaveSheet(e) {
                 e.preventDefault();
                 if (!form.firstName.trim() || !form.lastName.trim()) return;
@@ -2568,7 +2489,6 @@
                 const cleanCountry = form.country.trim() || "Italia";
                 const cleanLeague = form.league.trim();
                 const finalTeamLogo = form.teamLogo || teamLogos[cleanTeam] || "";
-
                 if (cleanTeam) {
                     if (finalTeamLogo) {
                         setTeamLogos(prev => ({ ...prev, [cleanTeam]: finalTeamLogo }));
@@ -2594,7 +2514,6 @@
                         }, ...prev];
                     });
                 }
-
                 if (cleanLeague) {
                     setCustomLeaguesDb(prev => {
                         if (prev.some(l => l.name.toLowerCase() === cleanLeague.toLowerCase() && l.country.toLowerCase() === cleanCountry.toLowerCase())) {
@@ -2607,7 +2526,6 @@
                         }, ...prev];
                     });
                 }
-
                 const geoQuery = [form.location.trim(), form.region.trim(), cleanCountry !== "Italia" ? cleanCountry : ""].filter(Boolean).join(", ");
                 let coords = form.coords;
                 if (geoQuery) {
@@ -2616,7 +2534,6 @@
                 } else {
                     coords = null;
                 }
-
                 const existingPlayer = editingId ? players.find(x => x.id === editingId) : null;
                 const record = {
                     id: editingId || `p-${Date.now()}`,
@@ -2645,7 +2562,6 @@
                     spaceId: activeSpaceId,
                     attributes: form.attributes
                 };
-
                 const nextPlayers = editingId
                     ? players.map(item => (item.id === editingId ? record : item))
                     : [record, ...players];
@@ -2654,7 +2570,6 @@
                 appendActivity(editingId ? "ha modificato" : "ha aggiunto", `${record.firstName} ${record.lastName}`);
                 setView("observations");
             }
-
             function handleDeleteCurrent() {
                 if (!editingId) return;
                 const target = players.find(x => x.id === editingId);
@@ -2664,7 +2579,52 @@
                 if (target) appendActivity("ha eliminato", `${target.firstName} ${target.lastName}`);
                 setView("observations");
             }
-
+            // Importazione multipla da screenshot / file con rilevamento automatico Heatmap
+            async function handleImportMatchScreenshots(e, targetPlayer = null) {
+                const files = Array.from(e.target.files || []).filter(f => f.type.startsWith("image/"));
+                if (!files.length) return;
+                setImportingScreens(true);
+                try {
+                    const loadedImages = await Promise.all(
+                        files.map(file => new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve({
+                                id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                name: file.name,
+                                src: reader.result
+                            });
+                            reader.readAsDataURL(file);
+                        }))
+                    );
+                    const detectedHeatmap = loadedImages.find(img => /heat|mappa|calore/i.test(img.name));
+                    const newPerf = createEmptyMatchPlayerStat(
+                        targetPlayer?.id || "",
+                        targetPlayer ? `${targetPlayer.firstName} ${targetPlayer.lastName}` : "",
+                        targetPlayer?.role || "Attaccante"
+                    );
+                    newPerf.photos = loadedImages;
+                    if (detectedHeatmap) {
+                        newPerf.heatmapImage = detectedHeatmap.src;
+                    }
+                    newPerf.notes = `Importati ${loadedImages.length} screenshot${detectedHeatmap ? " (inclusa Heatmap)" : ""}. Verifica o modifica i dati prima di salvare.`;
+                    setMatchForm({
+                        opponent: "",
+                        competition: targetPlayer?.league || "",
+                        matchDate: new Date().toISOString().slice(0, 10),
+                        scoreHome: "",
+                        scoreAway: "",
+                        isHome: true,
+                        matchPhotos: loadedImages,
+                        playerPerformances: [newPerf]
+                    });
+                    setActivePerfIdx(0);
+                    setAppMode("match_analysis");
+                    setMaTab("new_match");
+                } finally {
+                    setImportingScreens(false);
+                    e.target.value = "";
+                }
+            }
             function handleSaveMatch(e) {
                 e.preventDefault();
                 if (!matchForm.opponent.trim()) {
@@ -2676,10 +2636,8 @@
                     alert("Seleziona o inserisci almeno un giocatore analizzato.");
                     return;
                 }
-
                 const matchId = `m-${Date.now()}`;
                 let updatedPlayers = [...players];
-
                 const finalizedPerfs = validPerfs.map(pf => {
                     let targetPlayer = updatedPlayers.find(p => p.id === pf.playerId);
                     if (!targetPlayer && pf.playerName.trim()) {
@@ -2715,7 +2673,6 @@
                         };
                         updatedPlayers = [targetPlayer, ...updatedPlayers];
                     }
-
                     const entryForPlayer = {
                         matchId,
                         matchDate: matchForm.matchDate,
@@ -2726,7 +2683,6 @@
                         playerId: targetPlayer.id,
                         playerName: `${targetPlayer.firstName} ${targetPlayer.lastName}`
                     };
-
                     updatedPlayers = updatedPlayers.map(pl => {
                         if (pl.id !== targetPlayer.id) return pl;
                         const prevHistory = Array.isArray(pl.matchHistory) ? pl.matchHistory : [];
@@ -2739,10 +2695,8 @@
                             matchHistory: [entryForPlayer, ...prevHistory]
                         };
                     });
-
                     return entryForPlayer;
                 });
-
                 const newMatch = {
                     id: matchId,
                     opponent: matchForm.opponent.trim(),
@@ -2755,15 +2709,12 @@
                     performances: finalizedPerfs,
                     createdBy: currentUser
                 };
-
                 const nextMatches = [newMatch, ...matches];
                 setMatches(nextMatches);
                 setPlayers(updatedPlayers);
                 localStorage.setItem(spaceMatchesKey(activeSpaceId), JSON.stringify(nextMatches));
                 localStorage.setItem(spacePlayersKey(activeSpaceId), JSON.stringify(updatedPlayers));
-
                 appendActivity("ha registrato Match Analysis vs", `${newMatch.opponent} (${finalizedPerfs.length} giocatori)`);
-
                 setMatchForm({
                     opponent: "",
                     competition: "",
@@ -2777,7 +2728,6 @@
                 setActivePerfIdx(0);
                 setMaTab("folders");
             }
-
             function handleExportSpaceJson() {
                 const payload = {
                     space: currentSpace,
@@ -2798,7 +2748,6 @@
                 URL.revokeObjectURL(url);
                 appendActivity("ha esportato il backup JSON", currentSpace.name);
             }
-
             function handleExportPlayersCsv() {
                 const headers = ["Nome", "Cognome", "Ruolo", "Paese", "Campionato", "Squadra", "Regione", "Luogo", "Altezza (cm)", "Età", "Piede", "Voto Ufficiale", "Partite Match Analysis", "Preferito"];
                 const esc = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
@@ -2834,7 +2783,6 @@
                 URL.revokeObjectURL(url);
                 appendActivity("ha esportato il CSV giocatori", `${players.length} schede`);
             }
-
             function handleImportSpaceJson(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -2864,52 +2812,43 @@
                 reader.readAsText(file);
                 e.target.value = "";
             }
-
             const currentSpace = useMemo(() => {
                 return spaces.find(sp => sp.id === activeSpaceId) || { id: activeSpaceId, name: spaceGov.name || activeSpaceId };
             }, [spaces, activeSpaceId, spaceGov]);
-
             const isSpaceOwner = useMemo(() => {
                 return Boolean(currentUser && spaceGov.owner && spaceGov.owner.toLowerCase() === currentUser.toLowerCase());
             }, [currentUser, spaceGov]);
-
             const evalStats = useMemo(() => countEvaluated(form.role, form.attributes), [form.role, form.attributes]);
             const liveOvr = useMemo(() => computeOfficialRating(form.role, form.attributes, form.weakFootRating), [form.role, form.attributes, form.weakFootRating]);
             const liveRadar = useMemo(() => computeRadarProfile(form), [form]);
-
             const allAttrNames = useMemo(() => {
                 return Array.from(new Set([
                     ...ATTRS.PORTIERE, ...ATTRS.TECNICA, ...ATTRS.CALCI_PIAZZATI,
                     ...ATTRS.PSICOLOGIA, ...ATTRS.FISICO
                 ])).sort((a, b) => a.localeCompare(b, "it"));
             }, []);
-
             const countriesList = useMemo(() => {
                 const base = WORLD_COUNTRIES.map(c => c.name);
                 const fromPlayers = players.map(p => p.country).filter(Boolean);
                 const fromClubs = customClubsDb.map(c => c.country).filter(Boolean);
                 return Array.from(new Set([...base, ...fromPlayers, ...fromClubs])).sort((a, b) => a.localeCompare(b, "it"));
             }, [players, customClubsDb]);
-
             const leaguesList = useMemo(() => {
                 const preset = WORLD_COUNTRIES.flatMap(c => c.leagues);
                 const fromDb = customLeaguesDb.map(l => l.name);
                 const fromPlayers = players.map(p => p.league).filter(Boolean);
                 return Array.from(new Set([...preset, ...fromDb, ...fromPlayers])).sort((a, b) => a.localeCompare(b, "it"));
             }, [customLeaguesDb, players]);
-
             const teamsList = useMemo(() => {
                 const fromPlayers = players.map(p => p.team).filter(Boolean);
                 const fromLogos = Object.keys(teamLogos);
                 const fromDb = customClubsDb.map(c => c.name);
                 return Array.from(new Set([...fromPlayers, ...fromLogos, ...fromDb])).sort((a, b) => a.localeCompare(b, "it"));
             }, [players, teamLogos, customClubsDb]);
-
             const regionsList = useMemo(() => {
                 const fromPlayers = players.map(p => p.region).filter(Boolean);
                 return Array.from(new Set([...ITALIAN_REGIONS, ...fromPlayers])).sort((a, b) => a.localeCompare(b, "it"));
             }, [players]);
-
             const filteredList = useMemo(() => {
                 const query = qText.trim().toLowerCase();
                 const areaStr = fAreaQuery.trim().toLowerCase();
@@ -2990,7 +2929,6 @@
                 });
                 return rows;
             }, [players, qText, fCountry, fLeague, fRole, fTeam, fRegion, fOnlyFav, fFootSide, fDobMode, fDobDate, fAreaQuery, fRadiusKm, areaCenter, fStat, fStatMin, sortBy, sortAsc]);
-
             const groupSummary = useMemo(() => {
                 const rated = players.map(p => computeOfficialRating(p.role, p.attributes || {}, p.weakFootRating)).filter(v => v !== null);
                 const avgOvr = rated.length ? Math.round(rated.reduce((a, b) => a + b, 0) / rated.length) : "—";
@@ -3001,7 +2939,6 @@
                     teamsCount: teamsList.length
                 };
             }, [players, spaceGov, teamsList]);
-
             const filteredLogs = useMemo(() => {
                 const t = logFilterText.trim().toLowerCase();
                 return activityLog.filter(item => {
@@ -3013,13 +2950,10 @@
                     return okActor && okText;
                 });
             }, [activityLog, logFilterText, logFilterActor]);
-
             const logActors = useMemo(() => {
                 return Array.from(new Set(activityLog.map(x => x.actor).filter(Boolean)));
             }, [activityLog]);
-
             const savedEmails = Object.keys(users);
-
             if (!currentUser) {
                 return (
                     <div className="auth-screen">
@@ -3175,14 +3109,12 @@
                     </div>
                 );
             }
-
             const weakSideName = form.strongFoot === "Destro" ? "Mancino" : "Destro";
             const activeTeamPreview = form.teamLogo || teamLogos[form.team] || "";
             const playerA = players.find(p => p.id === compareA) || players[0] || null;
             const playerB = players.find(p => p.id === compareB) || players[1] || players[0] || null;
             const profileA = playerA ? computeRadarProfile(playerA) : [];
             const profileB = playerB ? computeRadarProfile(playerB) : [];
-
             const currentPerf = matchForm.playerPerformances[activePerfIdx] || matchForm.playerPerformances[0];
             const updateCurrentPerf = (patch) => {
                 setMatchForm(prev => ({
@@ -3192,9 +3124,7 @@
                     )
                 }));
             };
-
             const folderPlayer = players.find(p => p.id === selectedFolderPlayerId) || null;
-
             return (
                 <div>
                     <header className="topbar">
@@ -3210,7 +3140,6 @@
                             >
                                 <BrandLogo height={34} />
                             </button>
-
                             <div className="mode-switcher" role="tablist" aria-label="Modalità piattaforma">
                                 <button
                                     type="button"
@@ -3233,7 +3162,6 @@
                                     <span>📊 Match Analysis</span>
                                 </button>
                             </div>
-
                             {appMode === "scouting" ? (
                                 <nav className="nav-tabs" aria-label="Sezioni Scouting">
                                     <button
@@ -3327,7 +3255,6 @@
                             )}
                         </div>
                     </header>
-
                     <div className="ad-shell">
                         <aside className="ad-rail">
                             <div className="ad-tag">Sponsor / Ads</div>
@@ -3337,9 +3264,7 @@
                             </div>
                             <span style={{ fontSize: "0.68rem" }}>170px Rail</span>
                         </aside>
-
                         <main>
-                            {/* ==================== SCHEDA GIOCATORE ==================== */}
                             {appMode === "scouting" && view === "sheet" && (
                                 <div className="page-wrap">
                                     <button type="button" className="back-link" onClick={() => setView("observations")}>
@@ -3378,7 +3303,6 @@
                                             </div>
                                         </div>
                                     </div>
-
                                     <form onSubmit={handleSaveSheet}>
                                         <div className="identity-top">
                                             <label className="photo-drop" title="Foto volto giocatore">
@@ -3421,7 +3345,6 @@
                                                         onChange={e => setForm({ ...form, birthDate: e.target.value })}
                                                     />
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Paese / Nazionalità (Bandiera)</label>
                                                     <div style={{ display: "flex", gap: "0.45rem", alignItems: "center" }}>
@@ -3441,7 +3364,6 @@
                                                         </datalist>
                                                     </div>
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Campionato</label>
                                                     <input
@@ -3456,7 +3378,6 @@
                                                         {leaguesList.map(lg => <option key={lg} value={lg} />)}
                                                     </datalist>
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Ruolo</label>
                                                     <select
@@ -3470,7 +3391,6 @@
                                                         <option value="Portiere">Portiere</option>
                                                     </select>
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Squadra <span className="opt">(ricordata in DB)</span></label>
                                                     <input
@@ -3494,7 +3414,6 @@
                                                         </label>
                                                     </div>
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Altezza <span className="opt">(cm)</span></label>
                                                     <input
@@ -3507,7 +3426,6 @@
                                                         onChange={e => setForm({ ...form, heightCm: e.target.value })}
                                                     />
                                                 </div>
-
                                                 <div className="field-col">
                                                     <label>Regione <span className="opt">(se in Italia)</span></label>
                                                     <select
@@ -3519,7 +3437,6 @@
                                                         {regionsList.map(r => <option key={r} value={r}>{r}</option>)}
                                                     </select>
                                                 </div>
-
                                                 <div className="field-col" style={{ gridColumn: "span 3" }}>
                                                     <label>Città / Luogo in cui gioca o è nato <span className="opt">(es. Riyadh, Funchal, Bergamo)</span></label>
                                                     <input
@@ -3538,7 +3455,6 @@
                                                 <span className="lbl">voto ruolo</span>
                                             </div>
                                         </div>
-
                                         <section className="cat-section">
                                             <div className="cat-head">
                                                 <h2>Grafico a Radar Giocatore (5 Macro-Aree)</h2>
@@ -3589,7 +3505,6 @@
                                                 </div>
                                             </div>
                                         </section>
-
                                         {getRoleCategories(form.role).map(cat => (
                                             <section key={cat.id} className="cat-section">
                                                 <div className="cat-head">
@@ -3627,7 +3542,6 @@
                                                 </div>
                                             </section>
                                         ))}
-
                                         <section className="cat-section">
                                             <div className="cat-head">
                                                 <h2>Piede forte e piede debole</h2>
@@ -3670,7 +3584,6 @@
                                                 </div>
                                             </div>
                                         </section>
-
                                         <section className="cat-section" style={{ borderBottom: "none", marginBottom: "0.5rem" }}>
                                             <div className="cat-head">
                                                 <h2>Note e allegati</h2>
@@ -3726,7 +3639,6 @@
                                                 </div>
                                             </div>
                                         </section>
-
                                         <div className="sheet-footer">
                                             {editingId && (
                                                 <button type="button" className="btn-danger" style={{ marginRight: "auto" }} onClick={handleDeleteCurrent}>
@@ -3743,8 +3655,6 @@
                                     </form>
                                 </div>
                             )}
-
-                            {/* ==================== LISTA OSSERVAZIONI + FILTRO STAT SINGOLA ==================== */}
                             {appMode === "scouting" && view === "observations" && (
                                 <div className="page-wrap dash-wide">
                                     <div className="dash-top">
@@ -3784,7 +3694,6 @@
                                             </button>
                                         </div>
                                     </div>
-
                                     <div className="filter-card">
                                         <div className="filter-toolbar">
                                             <span style={{ fontSize: "0.8rem", color: "#cbd5cb", fontWeight: 500 }}>
@@ -3889,8 +3798,6 @@
                                                     />
                                                 </div>
                                             </div>
-
-                                            {/* RICERCA PER STATISTICHE SINGOLA (es. Finalizzazione) */}
                                             <div className="field-col">
                                                 <label style={{ color: "var(--lime)" }}>🎯 Statistica Singola (1-20)</label>
                                                 <select
@@ -3918,7 +3825,6 @@
                                             )}
                                         </div>
                                     </div>
-
                                     {filteredList.length === 0 ? (
                                         <div className="empty-state">
                                             <p style={{ marginBottom: "0.9rem" }}>
@@ -3936,7 +3842,6 @@
                                                 const placeLabel = [p.location, p.region].filter(Boolean).join(" · ") || "Luogo N/D";
                                                 const singleStatVal = fStat ? p.attributes?.[fStat] : null;
                                                 const hasSingleStat = fStat && singleStatVal !== null && singleStatVal !== undefined && singleStatVal !== "" && singleStatVal !== "?";
-
                                                 return (
                                                     <div key={p.id} className="p-row-card" onClick={() => startEditSheet(p)}>
                                                         <div className="p-identity">
@@ -4025,8 +3930,6 @@
                                     )}
                                 </div>
                             )}
-
-                            {/* ==================== DATABASE SQUADRE & CAMPIONATI ==================== */}
                             {appMode === "scouting" && view === "clubs_db" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -4038,9 +3941,7 @@
                                             + Usa in una scheda
                                         </button>
                                     </div>
-
                                     <div className="compare-grid">
-                                        {/* Aggiungi Squadra con logo & bandiera */}
                                         <div className="surface-card" style={{ marginBottom: 0 }}>
                                             <p className="eyebrow">AGGIUNGI SQUADRA AL DATABASE</p>
                                             <form onSubmit={handleAddClubToDb}>
@@ -4109,8 +4010,6 @@
                                                 </button>
                                             </form>
                                         </div>
-
-                                        {/* Aggiungi Campionato con bandiera */}
                                         <div className="surface-card" style={{ marginBottom: 0 }}>
                                             <p className="eyebrow">AGGIUNGI CAMPIONATO ESTERO / NAZIONALE</p>
                                             <form onSubmit={handleAddLeagueToDb}>
@@ -4147,7 +4046,6 @@
                                                     + Aggiungi Campionato
                                                 </button>
                                             </form>
-
                                             <div style={{ marginTop: "1.1rem" }}>
                                                 <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginBottom: "0.5rem" }}>
                                                     Campionati personalizzati salvati ({customLeaguesDb.length}):
@@ -4162,7 +4060,6 @@
                                             </div>
                                         </div>
                                     </div>
-
                                     <div className="surface-card" style={{ marginTop: "1.2rem" }}>
                                         <p className="eyebrow">SQUADRE MEMORIZZATE ({teamsList.length})</p>
                                         <div className="db-grid">
@@ -4193,7 +4090,6 @@
                                     </div>
                                 </div>
                             )}
-
                             {appMode === "scouting" && view === "members" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -4251,7 +4147,6 @@
                                     )}
                                 </div>
                             )}
-
                             {appMode === "scouting" && view === "activity" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -4298,7 +4193,6 @@
                                     </div>
                                 </div>
                             )}
-
                             {appMode === "scouting" && view === "tools" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -4337,7 +4231,6 @@
                                             <div className="k-lbl">Membri del gruppo</div>
                                         </div>
                                     </div>
-
                                     <div className="surface-card">
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.9rem" }}>
                                             <p className="eyebrow" style={{ marginBottom: 0 }}>CONFRONTO RADAR & NUMERI (2 GIOCATORI)</p>
@@ -4354,7 +4247,6 @@
                                                 </button>
                                             )}
                                         </div>
-
                                         {players.length < 1 ? (
                                             <div style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
                                                 Aggiungi almeno un giocatore in questo gruppo per visualizzare il radar e confrontare i profili.
@@ -4391,7 +4283,6 @@
                                                         </select>
                                                     </div>
                                                 </div>
-
                                                 {playerA && playerB && (
                                                     <>
                                                         <div className="radar-wrapper">
@@ -4434,7 +4325,6 @@
                                                                 })}
                                                             </div>
                                                         </div>
-
                                                         <div className="compare-grid">
                                                             {[playerA, playerB].map((pl, idx) => {
                                                                 const ovr = computeOfficialRating(pl.role, pl.attributes || {}, pl.weakFootRating);
@@ -4484,8 +4374,6 @@
                                     </div>
                                 </div>
                             )}
-
-                            {/* ==================== MODALITÀ 2: MATCH ANALYSIS ==================== */}
                             {appMode === "match_analysis" && maTab === "folders" && !folderPlayer && (
                                 <div className="page-wrap dash-wide">
                                     <div className="dash-top">
@@ -4493,11 +4381,22 @@
                                             <p className="eyebrow-cyan">MATCH ANALYSIS · CARTELLE GIOCATORI</p>
                                             <h1 className="font-display">Cartelle individuali & Statistiche Partita ({players.length})</h1>
                                         </div>
-                                        <button type="button" className="btn-cyan" onClick={() => setMaTab("new_match")}>
-                                            + Nuova analisi partita
-                                        </button>
+                                        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                                            <label className="btn-outline" style={{ cursor: "pointer", borderColor: "var(--cyan)", color: "var(--cyan)" }}>
+                                                {importingScreens ? "⏳ Caricamento..." : "📸 Importa da Screen (Multipli)"}
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    multiple
+                                                    style={{ display: "none" }}
+                                                    onChange={e => handleImportMatchScreenshots(e, null)}
+                                                />
+                                            </label>
+                                            <button type="button" className="btn-cyan" onClick={() => setMaTab("new_match")}>
+                                                + Nuova analisi partita
+                                            </button>
+                                        </div>
                                     </div>
-
                                     {players.length === 0 ? (
                                         <div className="empty-state">
                                             <p style={{ marginBottom: "0.9rem" }}>
@@ -4518,7 +4417,6 @@
                                                 const avgMatchVote = ratedMatches.length
                                                     ? (ratedMatches.reduce((a, b) => a + Number(b.matchRating), 0) / ratedMatches.length).toFixed(1)
                                                     : "—";
-
                                                 return (
                                                     <div
                                                         key={pl.id}
@@ -4567,11 +4465,11 @@
                                     )}
                                 </div>
                             )}
-
                             {appMode === "match_analysis" && maTab === "folders" && folderPlayer && (() => {
                                 const hist = Array.isArray(folderPlayer.matchHistory) ? folderPlayer.matchHistory : [];
                                 const sumField = (k) => hist.reduce((a, m) => a + numOrZero(m[k]), 0);
                                 const allHeatPts = hist.flatMap(m => Array.isArray(m.heatmapPoints) ? m.heatmapPoints : []);
+                                const latestHeatImg = hist.find(m => m.heatmapImage)?.heatmapImage || "";
                                 return (
                                     <div className="page-wrap">
                                         <button type="button" className="back-link" onClick={() => setSelectedFolderPlayerId(null)}>
@@ -4587,11 +4485,22 @@
                                                     <h1 className="font-display">{getCountryFlag(folderPlayer.country)} {folderPlayer.firstName} {folderPlayer.lastName}</h1>
                                                 </div>
                                             </div>
-                                            <button type="button" className="btn-cyan" onClick={() => setMaTab("new_match")}>
-                                                + Aggiungi partita
-                                            </button>
+                                            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                                                <label className="btn-outline" style={{ cursor: "pointer", borderColor: "var(--cyan)", color: "var(--cyan)" }}>
+                                                    {importingScreens ? "⏳ Caricamento..." : "📸 Aggiungi da Screen"}
+                                                    <input
+                                                        type="file"
+                                                        accept="image/*"
+                                                        multiple
+                                                        style={{ display: "none" }}
+                                                        onChange={e => handleImportMatchScreenshots(e, folderPlayer)}
+                                                    />
+                                                </label>
+                                                <button type="button" className="btn-cyan" onClick={() => setMaTab("new_match")}>
+                                                    + Aggiungi partita
+                                                </button>
+                                            </div>
                                         </div>
-
                                         <div className="kpi-grid">
                                             <div className="kpi-box">
                                                 <div className="k-val" style={{ color: "var(--cyan)" }}>{hist.length}</div>
@@ -4612,11 +4521,10 @@
                                                 <div className="k-lbl">Contrasti vinti: {sumField("tacklesWon")}/{sumField("tacklesAttempted")} · Intercetti: {sumField("interceptions")}</div>
                                             </div>
                                         </div>
-
                                         <div className="foot-grid-two" style={{ marginBottom: "1.2rem" }}>
                                             <div className="surface-card">
-                                                <p className="eyebrow-cyan">HEATMAP CUMULATIVA STAGIONALE</p>
-                                                <InteractiveHeatmap points={allHeatPts} readOnly={true} />
+                                                <p className="eyebrow-cyan">HEATMAP CUMULATIVA / ULTIMA PARTITA</p>
+                                                <InteractiveHeatmap points={allHeatPts} heatmapImage={latestHeatImg} readOnly={true} />
                                             </div>
                                             <div className="surface-card">
                                                 <p className="eyebrow-cyan">GALLERIA FOTO PARTITE & SCHEDA ({(folderPlayer.photos || []).length})</p>
@@ -4634,7 +4542,6 @@
                                                 )}
                                             </div>
                                         </div>
-
                                         <div className="surface-card">
                                             <p className="eyebrow-cyan">STORICO PARTITE REGISTRATE ({hist.length})</p>
                                             {hist.length === 0 ? (
@@ -4660,6 +4567,11 @@
                                                                 <strong>Possesso:</strong> Passaggi {m.passesCompleted || 0}/{m.passesAttempted || 0} ({pctStr(m.passesCompleted, m.passesAttempted)}), Key Passes {m.keyPasses || 0}, Progressivi {m.progressivePasses || 0}, Dribbling {m.dribblesCompleted || 0}/{m.dribblesAttempted || 0} <br/>
                                                                 <strong>Difesa & Atletica:</strong> Contrasti {m.tacklesWon || 0}/{m.tacklesAttempted || 0}, Intercetti {m.interceptions || 0}, Recuperi {m.ballRecoveries || 0}, Duelli aerei {m.aerialDuelsWon || 0}/{m.aerialDuelsTotal || 0}, Distanza {m.distanceKm || 0} km, Vel. Max {m.topSpeedKmh || 0} km/h
                                                             </div>
+                                                            {m.heatmapImage && (
+                                                                <div style={{ marginTop: "0.6rem" }}>
+                                                                    <img src={m.heatmapImage} alt="Heatmap partita" style={{ maxWidth: "240px", borderRadius: "8px", border: "1px solid var(--cyan)" }} />
+                                                                </div>
+                                                            )}
                                                             {m.notes && (
                                                                 <div style={{ marginTop: "0.45rem", fontSize: "0.78rem", color: "var(--muted)", fontStyle: "italic" }}>
                                                                     Note: {m.notes}
@@ -4673,7 +4585,6 @@
                                     </div>
                                 );
                             })()}
-
                             {appMode === "match_analysis" && maTab === "new_match" && (
                                 <div className="page-wrap">
                                     <button type="button" className="back-link" onClick={() => setMaTab("folders")}>
@@ -4685,7 +4596,6 @@
                                             <h1 className="font-display">Analisi Partita & Aggiornamento Automatico Database</h1>
                                         </div>
                                     </div>
-
                                     <form onSubmit={handleSaveMatch}>
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
@@ -4750,7 +4660,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>👥 Giocatori Analizzati in questa partita ({matchForm.playerPerformances.length})</span>
@@ -4770,7 +4679,6 @@
                                                     + Aggiungi altro giocatore
                                                 </button>
                                             </div>
-
                                             <div className="foot-pills">
                                                 {matchForm.playerPerformances.map((pf, idx) => (
                                                     <button
@@ -4784,7 +4692,6 @@
                                                     </button>
                                                 ))}
                                             </div>
-
                                             <div className="ma-grid-4">
                                                 <div className="field-col">
                                                     <label>Seleziona da Database</label>
@@ -4835,8 +4742,6 @@
                                                         <option value="Portiere">Portiere</option>
                                                     </select>
                                                 </div>
-
-                                                {/* VOTO PARTITA: qualsiasi decimale a 1 cifra (es. 7.8) */}
                                                 <div className="field-col">
                                                     <label>Voto Partita (1.0 - 10.0, 1 decimale)</label>
                                                     <input
@@ -4853,7 +4758,6 @@
                                                                 updateCurrentPerf({ matchRating: "" });
                                                                 return;
                                                             }
-                                                            // Limita a massimo 1 cifra decimale
                                                             const match = raw.match(/^\d{0,2}(?:\.\d?)?$/);
                                                             if (match) {
                                                                 updateCurrentPerf({ matchRating: raw });
@@ -4863,7 +4767,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>1. Dati Generali e Disciplinari</span>
@@ -4878,7 +4781,6 @@
                                                 <div className="field-col"><label>Fuorigioco</label><input type="number" className="field-input" value={currentPerf.offsides} onChange={e => updateCurrentPerf({ offsides: e.target.value })} /></div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>2. Fase Offensiva e Finalizzazione</span>
@@ -4897,7 +4799,6 @@
                                                 <div className="field-col"><label>Tocchi in area avversaria</label><input type="number" className="field-input" value={currentPerf.touchesInOppBox} onChange={e => updateCurrentPerf({ touchesInOppBox: e.target.value })} /></div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>3. Costruzione e Possesso</span>
@@ -4920,7 +4821,6 @@
                                                 <div className="field-col"><label>Possessi persi (Turnovers)</label><input type="number" className="field-input" value={currentPerf.turnovers} onChange={e => updateCurrentPerf({ turnovers: e.target.value })} /></div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>4. Fase Difensiva</span>
@@ -4939,7 +4839,6 @@
                                                 <div className="field-col"><label>Dribbling subiti</label><input type="number" className="field-input" value={currentPerf.dribbledPast} onChange={e => updateCurrentPerf({ dribbledPast: e.target.value })} /></div>
                                             </div>
                                         </div>
-
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>5. Dati Atletici, Heatmap & Foto Partita</span>
@@ -4951,7 +4850,6 @@
                                                         <div className="field-col"><label>Velocità massima (km/h)</label><input type="number" step="0.1" className="field-input" value={currentPerf.topSpeedKmh} onChange={e => updateCurrentPerf({ topSpeedKmh: e.target.value })} /></div>
                                                         <div className="field-col"><label>Numero di sprint</label><input type="number" className="field-input" value={currentPerf.sprints} onChange={e => updateCurrentPerf({ sprints: e.target.value })} /></div>
                                                     </div>
-
                                                     <div style={{ marginTop: "0.8rem", paddingTop: "0.8rem", borderTop: "1px solid var(--border)" }}>
                                                         <p className="eyebrow-cyan">EXTRA PER RUOLO ({currentPerf.role.toUpperCase()})</p>
                                                         {currentPerf.role === "Portiere" ? (
@@ -4969,9 +4867,8 @@
                                                             </div>
                                                         )}
                                                     </div>
-
                                                     <div className="field-col" style={{ marginTop: "0.9rem" }}>
-                                                        <label>📷 Aggiungi foto prestazione / giocatore</label>
+                                                        <label>📷 Aggiungi foto / screenshot prestazione</label>
                                                         <input
                                                             type="file"
                                                             accept="image/*"
@@ -4983,8 +4880,10 @@
                                                                     if (!f.type.startsWith("image/")) return;
                                                                     const reader = new FileReader();
                                                                     reader.onload = () => {
+                                                                        const isHeat = /heat|mappa|calore/i.test(f.name);
                                                                         updateCurrentPerf({
-                                                                            photos: [...(currentPerf.photos || []), { id: `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, name: f.name, src: reader.result }]
+                                                                            photos: [...(currentPerf.photos || []), { id: `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, name: f.name, src: reader.result }],
+                                                                            ...(isHeat ? { heatmapImage: reader.result } : {})
                                                                         });
                                                                     };
                                                                     reader.readAsDataURL(f);
@@ -4992,8 +4891,17 @@
                                                                 e.target.value = "";
                                                             }}
                                                         />
+                                                        {(currentPerf.photos || []).length > 0 && (
+                                                            <div className="media-list">
+                                                                {currentPerf.photos.map(ph => (
+                                                                    <div key={ph.id} className="media-thumb">
+                                                                        <img src={ph.src} alt={ph.name} />
+                                                                        <div style={{ color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ph.name}</div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
                                                     </div>
-
                                                     <div className="field-col" style={{ marginTop: "0.8rem" }}>
                                                         <label>Note tattiche match</label>
                                                         <textarea
@@ -5005,19 +4913,19 @@
                                                         />
                                                     </div>
                                                 </div>
-
                                                 <div>
                                                     <label style={{ display: "block", fontSize: "0.78rem", color: "#cbd5cb", marginBottom: "0.4rem" }}>
-                                                        Heatmap (Mappa di calore — clicca sul campo)
+                                                        Heatmap (clicca sul campo oppure carica screenshot)
                                                     </label>
                                                     <InteractiveHeatmap
                                                         points={currentPerf.heatmapPoints || []}
+                                                        heatmapImage={currentPerf.heatmapImage || ""}
                                                         onChange={pts => updateCurrentPerf({ heatmapPoints: pts })}
+                                                        onImageChange={img => updateCurrentPerf({ heatmapImage: img })}
                                                     />
                                                 </div>
                                             </div>
                                         </div>
-
                                         <div className="sheet-footer">
                                             <button type="button" className="btn-ghost" onClick={() => setMaTab("folders")}>
                                                 Annulla
@@ -5029,7 +4937,6 @@
                                     </form>
                                 </div>
                             )}
-
                             {appMode === "match_analysis" && maTab === "matches_list" && (
                                 <div className="page-wrap">
                                     <div className="dash-top">
@@ -5080,7 +4987,6 @@
                                 </div>
                             )}
                         </main>
-
                         <aside className="ad-rail">
                             <div className="ad-tag">Sponsor / Ads</div>
                             <div className="ad-box-inner">
@@ -5090,7 +4996,6 @@
                             <span style={{ fontSize: "0.68rem" }}>170px Rail</span>
                         </aside>
                     </div>
-
                     {spaceModalOpen && (
                         <div className="modal-bg" onClick={() => setSpaceModalOpen(false)}>
                             <div className="panel-box" onClick={e => e.stopPropagation()}>
@@ -5168,7 +5073,6 @@
                             </div>
                         </div>
                     )}
-
                     {switchAccountOpen && (
                         <div className="modal-bg" onClick={() => setSwitchAccountOpen(false)}>
                             <div className="panel-box" onClick={e => e.stopPropagation()}>
@@ -5195,6 +5099,9 @@
         }
         const root = ReactDOM.createRoot(document.getElementById("root"));
         root.render(<App />);
+    </script>
+</body>
+</html>
     </script>
 </body>
 </html>
