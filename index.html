@@ -2277,6 +2277,9 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
 
             const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem("scoutmeee_gemini_api_key") || "");
             const [aiModalOpen, setAiModalOpen] = useState(false);
+            const [cropModal, setCropModal] = useState({ open: false, src: "", zoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0 });
+            const cropCanvasRef = useRef(null);
+            const cropImgRef = useRef(null);
             const [aiFiles, setAiFiles] = useState([]);
             const [aiDragOver, setAiDragOver] = useState(false);
             const [aiLoading, setAiLoading] = useState(false);
@@ -2719,8 +2722,39 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                 const file = e.target.files?.[0];
                 if (!file) return;
                 const reader = new FileReader();
-                reader.onload = () => setForm(prev => ({ ...prev, photo: reader.result }));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        cropImgRef.current = img;
+                        setCropModal({ open: true, src: reader.result, zoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0 });
+                    };
+                    img.src = reader.result;
+                };
                 reader.readAsDataURL(file);
+                e.target.value = "";
+            }
+            useEffect(() => {
+                if (!cropModal.open || !cropCanvasRef.current || !cropImgRef.current) return;
+                const canvas = cropCanvasRef.current;
+                const ctx = canvas.getContext("2d");
+                const size = 280;
+                const img = cropImgRef.current;
+                ctx.clearRect(0, 0, size, size);
+                ctx.fillStyle = "#0b1120";
+                ctx.fillRect(0, 0, size, size);
+                const baseScale = Math.max(size / img.width, size / img.height);
+                const scale = baseScale * cropModal.zoom;
+                const drawW = img.width * scale;
+                const drawH = img.height * scale;
+                const dx = (size - drawW) / 2 + cropModal.offsetX;
+                const dy = (size - drawH) / 2 + cropModal.offsetY;
+                ctx.drawImage(img, dx, dy, drawW, drawH);
+            }, [cropModal]);
+            function applyPhotoCrop() {
+                if (!cropCanvasRef.current) return;
+                const cropped = cropCanvasRef.current.toDataURL("image/jpeg", 0.85);
+                setForm(prev => ({ ...prev, photo: cropped }));
+                setCropModal(prev => ({ ...prev, open: false, src: "" }));
             }
             function handleExtraPhotos(e) {
                 const files = Array.from(e.target.files || []);
@@ -2872,7 +2906,7 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                         targetPlayer ? `${targetPlayer.firstName} ${targetPlayer.lastName}` : "",
                         targetPlayer?.role || "Attaccante"
                     );
-                    newPerf.photos = loadedImages;
+                    newPerf.photos = [];
                     if (detectedHeatmap) {
                         newPerf.heatmapImage = detectedHeatmap.src;
                     }
@@ -2884,7 +2918,7 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                         scoreHome: "",
                         scoreAway: "",
                         isHome: true,
-                        matchPhotos: loadedImages,
+                        matchPhotos: [],
                         playerPerformances: [newPerf]
                     });
                     setActivePerfIdx(0);
@@ -2941,14 +2975,14 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                             playerId: matched?.id || "",
                             playerName: ep.playerName || (matched ? `${matched.firstName} ${matched.lastName}` : ""),
                             role: ep.role || matched?.role || "Attaccante",
-                            photos: uploadedImages,
+                            photos: [],
                             heatmapImage: ep.heatmapImage || detectedHeatmap || ""
                         };
                     })
                     : [
                         {
                             ...createEmptyMatchPlayerStat("", "", "Attaccante"),
-                            photos: uploadedImages,
+                            photos: [],
                             heatmapImage: detectedHeatmap || "",
                             notes: parsed?.notes || ""
                         }
@@ -2961,7 +2995,7 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                     matchDate: parsed?.matchDate || prev.matchDate || new Date().toISOString().slice(0, 10),
                     scoreHome: parsed?.scoreHome !== undefined && parsed?.scoreHome !== null ? String(parsed.scoreHome) : prev.scoreHome,
                     scoreAway: parsed?.scoreAway !== undefined && parsed?.scoreAway !== null ? String(parsed.scoreAway) : prev.scoreAway,
-                    matchPhotos: [...(prev.matchPhotos || []), ...uploadedImages],
+                    matchPhotos: [...(prev.matchPhotos || [])],
                     playerPerformances: extractedPerfs
                 }));
                 setActivePerfIdx(0);
@@ -4013,61 +4047,7 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                                                 </div>
                                             </div>
                                         </section>
-                                        <section className="cat-section" style={{ borderBottom: "none", marginBottom: "0.5rem" }}>
-                                            <div className="cat-head">
-                                                <h2>Note e allegati</h2>
-                                            </div>
-                                            <textarea
-                                                className="notes-area"
-                                                placeholder="Note libere sull'osservazione..."
-                                                value={form.notes}
-                                                onChange={e => setForm({ ...form, notes: e.target.value })}
-                                            />
-                                            <div className="foot-grid-two">
-                                                <div className="field-col">
-                                                    <label>📷 Aggiungi foto</label>
-                                                    <input type="file" accept="image/*" multiple className="file-box" onChange={handleExtraPhotos} />
-                                                    {form.photos.length > 0 && (
-                                                        <div className="media-list">
-                                                            {form.photos.map(ph => (
-                                                                <div key={ph.id} className="media-thumb">
-                                                                    <img src={ph.src} alt={ph.name} />
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn-danger"
-                                                                        style={{ padding: "0.15rem 0.4rem", fontSize: "0.7rem" }}
-                                                                        onClick={() => setForm(prev => ({ ...prev, photos: prev.photos.filter(x => x.id !== ph.id) }))}
-                                                                    >
-                                                                        Rimuovi
-                                                                    </button>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div className="field-col">
-                                                    <label>🎬 Aggiungi video</label>
-                                                    <input type="file" accept="video/*" multiple className="file-box" onChange={handleExtraVideos} />
-                                                    {form.videos.length > 0 && (
-                                                        <div className="media-list">
-                                                            {form.videos.map(vid => (
-                                                                <div key={vid.id} className="media-thumb">
-                                                                    <video src={vid.src} controls />
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn-danger"
-                                                                        style={{ padding: "0.15rem 0.4rem", fontSize: "0.7rem" }}
-                                                                        onClick={() => setForm(prev => ({ ...prev, videos: prev.videos.filter(x => x.id !== vid.id) }))}
-                                                                    >
-                                                                        Rimuovi
-                                                                    </button>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </section>
+                                        
                                         <div className="sheet-footer">
                                             {editingId && (
                                                 <button type="button" className="btn-danger" style={{ marginRight: "auto" }} onClick={handleDeleteCurrent}>
@@ -5652,6 +5632,57 @@ Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
                                         onClick={handleRunAiExtraction}
                                     >
                                         {aiLoading ? "⏳ Estrazione..." : "🤖 Estrai e compila partita"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {cropModal.open && (
+                        <div className="modal-backdrop" style={{ zIndex: 9999 }} onClick={() => setCropModal(prev => ({ ...prev, open: false, src: "" }))}>
+                            <div className="modal-card" style={{ maxWidth: "360px", width: "92%", padding: "1.2rem", background: "#0f172a", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "14px", color: "#fff" }} onClick={e => e.stopPropagation()}>
+                                <h3 style={{ margin: "0 0 0.75rem", fontSize: "1.05rem" }}>✂️ Ritaglia Foto Giocatore</h3>
+                                <p style={{ margin: "0 0 0.75rem", fontSize: "0.8rem", color: "#94a3b8" }}>Trascina l'immagine per centrare il volto e usa lo slider per lo zoom.</p>
+                                <div style={{ display: "flex", justifyContent: "center", marginBottom: "0.85rem" }}>
+                                    <canvas
+                                        ref={cropCanvasRef}
+                                        width={280}
+                                        height={280}
+                                        style={{ borderRadius: "12px", border: "2px solid #22d3ee", cursor: cropModal.dragging ? "grabbing" : "grab", touchAction: "none", maxWidth: "100%" }}
+                                        onPointerDown={e => {
+                                            e.currentTarget.setPointerCapture(e.pointerId);
+                                            setCropModal(prev => ({ ...prev, dragging: true, startX: e.clientX - prev.offsetX, startY: e.clientY - prev.offsetY }));
+                                        }}
+                                        onPointerMove={e => {
+                                            if (!cropModal.dragging) return;
+                                            const nx = e.clientX - cropModal.startX;
+                                            const ny = e.clientY - cropModal.startY;
+                                            setCropModal(prev => ({ ...prev, offsetX: nx, offsetY: ny }));
+                                        }}
+                                        onPointerUp={() => setCropModal(prev => ({ ...prev, dragging: false }))}
+                                        onPointerCancel={() => setCropModal(prev => ({ ...prev, dragging: false }))}
+                                    />
+                                </div>
+                                <div style={{ marginBottom: "1rem" }}>
+                                    <label style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.35rem", color: "#cbd5e1" }}>
+                                        <span>Zoom</span>
+                                        <span>{Math.round(cropModal.zoom * 100)}%</span>
+                                    </label>
+                                    <input
+                                        type="range"
+                                        min="1"
+                                        max="3"
+                                        step="0.05"
+                                        value={cropModal.zoom}
+                                        onChange={e => setCropModal(prev => ({ ...prev, zoom: parseFloat(e.target.value) }))}
+                                        style={{ width: "100%" }}
+                                    />
+                                </div>
+                                <div style={{ display: "flex", gap: "0.6rem", justifyContent: "flex-end" }}>
+                                    <button type="button" className="btn-ghost" onClick={() => setCropModal(prev => ({ ...prev, open: false, src: "" }))}>
+                                        Annulla
+                                    </button>
+                                    <button type="button" className="btn-lime" onClick={applyPhotoCrop}>
+                                        Applica ritaglio
                                     </button>
                                 </div>
                             </div>
