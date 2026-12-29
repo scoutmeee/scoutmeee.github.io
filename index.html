@@ -1054,6 +1054,63 @@
         .google-account-row:hover {
             border-color: var(--lime);
         }
+
+        .ai-dropzone {
+            border: 2px dashed var(--cyan);
+            background: rgba(56, 189, 248, 0.06);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .ai-dropzone.dragover {
+            background: rgba(226, 245, 56, 0.12);
+            border-color: var(--lime);
+        }
+        .ai-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.75rem;
+        }
+        .ai-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-hover);
+            border-radius: 7px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.78rem;
+            color: var(--text);
+        }
+        .ai-status-bar {
+            margin-top: 0.75rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+        }
+        .ai-status-bar.ok { border-color: var(--v-green); color: #86efac; }
+        .ai-status-bar.err { border-color: var(--v-red); color: #fca5a5; }
+        .ai-status-bar.info { border-color: var(--cyan); color: #7dd3fc; }
+        .toast-banner {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            z-index: 120;
+            background: var(--bg-surface);
+            border: 1px solid var(--lime);
+            color: var(--text);
+            padding: 0.75rem 1.05rem;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        }
+
         .modal-bg {
             position: fixed;
             inset: 0;
@@ -1868,6 +1925,130 @@
             if (t <= 0) return "—";
             return `${Math.round((d / t) * 100)}%`;
         }
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || "");
+                    resolve(res.includes(",") ? res.split(",")[1] : res);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        function heuristicExtractMatchFromText(rawText, fileNames = []) {
+            const text = String(rawText || "");
+            const scoreMatch = text.match(/\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/);
+            const dateMatch = text.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+            const vsMatch = text.match(/([A-Za-zÀ-ÿ0-9\s.'-]+?)\s+(?:vs\.?|-|contro)\s+([A-Za-zÀ-ÿ0-9\s.'-]+)/i);
+            const names = [];
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            for (const line of lines) {
+                const m = line.match(/^([A-ZÀ-Ö][a-zà-ö]+\s+[A-ZÀ-Ö][a-zà-ö]+)/);
+                if (m && names.length < 6) {
+                    const gMatch = line.match(/(\d+)\s*(?:gol|goal)/i);
+                    const aMatch = line.match(/(\d+)\s*assist/i);
+                    const vMatch = line.match(/(?:voto|rating)\s*[:=]?\s*(\d(?:[.,]\d)?)/i);
+                    names.push({
+                        playerName: m[1],
+                        role: "Attaccante",
+                        goals: gMatch ? gMatch[1] : "",
+                        assists: aMatch ? aMatch[1] : "",
+                        matchRating: vMatch ? vMatch[1].replace(",", ".") : ""
+                    });
+                }
+            }
+            return {
+                opponent: vsMatch ? vsMatch[2].trim().slice(0, 40) : "",
+                competition: "",
+                matchDate: dateMatch ? dateMatch[1] : new Date().toISOString().slice(0, 10),
+                scoreHome: scoreMatch ? scoreMatch[1] : "",
+                scoreAway: scoreMatch ? scoreMatch[2] : "",
+                notes: `Estratto locale da ${fileNames.join(", ") || "allegati"}. Verifica i campi prima di salvare.`,
+                playerPerformances: names.length ? names : []
+            };
+        }
+        async function extractMatchDataWithAI(files, apiKey) {
+            const cleanKey = (apiKey || "").trim();
+            const textChunks = [];
+            const parts = [
+                {
+                    text: `Analizza questi file e/o immagini relativi a una partita di calcio.
+Restituisci ESCLUSIVAMENTE un JSON valido con questa struttura:
+{
+  "opponent": "stringa (squadra avversaria)",
+  "competition": "stringa",
+  "matchDate": "YYYY-MM-DD",
+  "scoreHome": "stringa o numero",
+  "scoreAway": "stringa o numero",
+  "notes": "stringa sintesi eventi",
+  "playerPerformances": [
+    {
+      "playerName": "Nome Cognome",
+      "role": "Attaccante|Centrocampista|Difensore|Portiere",
+      "matchRating": "7.5",
+      "minutesPlayed": "90",
+      "goals": "0",
+      "assists": "0",
+      "xG": "0.00",
+      "xA": "0.00",
+      "shotsTotal": "0",
+      "shotsOnTarget": "0",
+      "passesCompleted": "0",
+      "passesAttempted": "0",
+      "keyPasses": "0",
+      "tacklesWon": "0",
+      "interceptions": "0",
+      "ballRecoveries": "0",
+      "distanceKm": "0.0",
+      "notes": ""
+    }
+  ]
+}`
+                }
+            ];
+            for (const file of files) {
+                const isText = file.type.startsWith("text/") || /\.(csv|txt|json|md)$/i.test(file.name);
+                if (isText) {
+                    const txt = await file.text();
+                    textChunks.push(txt);
+                    parts.push({ text: `--- FILE: ${file.name} ---\n${txt.slice(0, 12000)}` });
+                } else {
+                    const b64 = await readFileAsBase64(file);
+                    parts.push({
+                        inlineData: {
+                            mimeType: file.type || "application/octet-stream",
+                            data: b64
+                        }
+                    });
+                }
+            }
+            if (!cleanKey) {
+                return {
+                    source: "local-heuristic",
+                    data: heuristicExtractMatchFromText(textChunks.join("\n"), files.map(f => f.name))
+                };
+            }
+            const res = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cleanKey)}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts }],
+                        generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+                    })
+                }
+            );
+            const payload = await res.json();
+            if (!res.ok) {
+                throw new Error(payload.error?.message || "Errore API Gemini");
+            }
+            const rawJson = payload.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+            return { source: "gemini", data: JSON.parse(rawJson) };
+        }
+
         function InteractiveHeatmap({ points = [], heatmapImage = "", onChange, onImageChange, readOnly = false }) {
             const handlePitchClick = (e) => {
                 if (readOnly || !onChange) return;
@@ -2019,6 +2200,19 @@
             const [compareA, setCompareA] = useState("");
             const [compareB, setCompareB] = useState("");
             const [importingScreens, setImportingScreens] = useState(false);
+
+            const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem("scoutmeee_gemini_api_key") || "");
+            const [aiModalOpen, setAiModalOpen] = useState(false);
+            const [aiFiles, setAiFiles] = useState([]);
+            const [aiDragOver, setAiDragOver] = useState(false);
+            const [aiLoading, setAiLoading] = useState(false);
+            const [aiStatus, setAiStatus] = useState(null);
+            const [toastMsg, setToastMsg] = useState("");
+            const showToast = (msg) => {
+                setToastMsg(msg);
+                setTimeout(() => setToastMsg(prev => (prev === msg ? "" : prev)), 3200);
+            };
+
             const [matchForm, setMatchForm] = useState({
                 opponent: "",
                 competition: "",
@@ -2625,6 +2819,81 @@
                     e.target.value = "";
                 }
             }
+
+            function applyExtractedMatchToForm(parsed, uploadedImages = [], detectedHeatmap = "") {
+                const extractedPerfs = Array.isArray(parsed?.playerPerformances) && parsed.playerPerformances.length > 0
+                    ? parsed.playerPerformances.map(ep => {
+                        const matched = players.find(
+                            p => `${p.firstName} ${p.lastName}`.toLowerCase() === String(ep.playerName || "").trim().toLowerCase()
+                        );
+                        return {
+                            ...createEmptyMatchPlayerStat(matched?.id || "", ep.playerName || matched ? `${matched.firstName} ${matched.lastName}` : "", ep.role || matched?.role || "Attaccante"),
+                            ...ep,
+                            playerId: matched?.id || "",
+                            playerName: ep.playerName || (matched ? `${matched.firstName} ${matched.lastName}` : ""),
+                            role: ep.role || matched?.role || "Attaccante",
+                            photos: uploadedImages,
+                            heatmapImage: ep.heatmapImage || detectedHeatmap || ""
+                        };
+                    })
+                    : [
+                        {
+                            ...createEmptyMatchPlayerStat("", "", "Attaccante"),
+                            photos: uploadedImages,
+                            heatmapImage: detectedHeatmap || "",
+                            notes: parsed?.notes || ""
+                        }
+                    ];
+                setMatchForm(prev => ({
+                    ...prev,
+                    opponent: parsed?.opponent || prev.opponent,
+                    competition: parsed?.competition || prev.competition,
+                    matchDate: parsed?.matchDate || prev.matchDate || new Date().toISOString().slice(0, 10),
+                    scoreHome: parsed?.scoreHome !== undefined && parsed?.scoreHome !== null ? String(parsed.scoreHome) : prev.scoreHome,
+                    scoreAway: parsed?.scoreAway !== undefined && parsed?.scoreAway !== null ? String(parsed.scoreAway) : prev.scoreAway,
+                    matchPhotos: [...(prev.matchPhotos || []), ...uploadedImages],
+                    playerPerformances: extractedPerfs
+                }));
+                setActivePerfIdx(0);
+                setAppMode("match_analysis");
+                setMaTab("new_match");
+                setAiModalOpen(false);
+                showToast("Dati partita estratti e inseriti nella scheda Match Analysis!");
+            }
+            async function handleRunAiExtraction() {
+                if (!aiFiles.length) return;
+                setAiLoading(true);
+                setAiStatus({ type: "info", text: "Analisi AI in corso su file e immagini..." });
+                try {
+                    const loadedImages = await Promise.all(
+                        aiFiles
+                            .filter(f => f.type.startsWith("image/"))
+                            .map(file => new Promise((resolve) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve({
+                                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                                    name: file.name,
+                                    src: reader.result
+                                });
+                                reader.readAsDataURL(file);
+                            }))
+                    );
+                    const detectedHeatmap = loadedImages.find(img => /heat|mappa|calore/i.test(img.name))?.src || "";
+                    const result = await extractMatchDataWithAI(aiFiles, geminiApiKey);
+                    applyExtractedMatchToForm(result.data || {}, loadedImages, detectedHeatmap);
+                    setAiStatus({
+                        type: "ok",
+                        text: result.source === "gemini"
+                            ? "Estrazione Gemini completata e campi compilati."
+                            : "Estrazione locale completata (inserisci una Gemini API Key per OCR avanzato su immagini)."
+                    });
+                } catch (err) {
+                    setAiStatus({ type: "err", text: `Errore estrazione: ${err.message}` });
+                } finally {
+                    setAiLoading(false);
+                }
+            }
+
             function handleSaveMatch(e) {
                 e.preventDefault();
                 if (!matchForm.opponent.trim()) {
@@ -3244,6 +3513,20 @@
                                 <span>👤</span>
                                 <strong style={{ color: "#fff" }}>{currentUser}</strong>
                             </button>
+
+                            <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ borderColor: "var(--cyan)", color: "var(--cyan)" }}
+                                onClick={() => {
+                                    setAiStatus(null);
+                                    setAiModalOpen(true);
+                                }}
+                                title="Estrai dati partita automaticamente da file o immagini con AI"
+                            >
+                                🤖 AI File/Immagini
+                            </button>
+
                             {appMode === "scouting" ? (
                                 <button type="button" className="btn-lime" onClick={startCreateSheet}>
                                     <span>+</span> Nuova scheda
@@ -4597,6 +4880,27 @@
                                         </div>
                                     </div>
                                     <form onSubmit={handleSaveMatch}>
+
+                                        <div className="ma-section-card" style={{ borderColor: "var(--cyan)" }}>
+                                            <div className="ma-section-title">
+                                                <span>🤖 Estrazione Automatica AI (File o Immagini)</span>
+                                                <button
+                                                    type="button"
+                                                    className="btn-cyan"
+                                                    style={{ padding: "0.32rem 0.7rem", fontSize: "0.78rem" }}
+                                                    onClick={() => {
+                                                        setAiStatus(null);
+                                                        setAiModalOpen(true);
+                                                    }}
+                                                >
+                                                    Apri Estrattore File & Immagini
+                                                </button>
+                                            </div>
+                                            <p style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                                                Carica <strong>file</strong> (PDF, TXT, CSV, JSON) o <strong>immagini</strong> (tabellini, distinte, heatmap): l'AI riconosce i dati e compila automaticamente i campi della partita qui sotto.
+                                            </p>
+                                        </div>
+
                                         <div className="ma-section-card">
                                             <div className="ma-section-title">
                                                 <span>🏟 Dati della Partita</span>
@@ -5094,14 +5398,112 @@
                             </div>
                         </div>
                     )}
+
+                    {aiModalOpen && (
+                        <div className="modal-bg" onClick={() => setAiModalOpen(false)}>
+                            <div className="panel-box" style={{ maxWidth: "600px" }} onClick={e => e.stopPropagation()}>
+                                <p className="eyebrow-cyan">SCOUTMEEE AI · IMPORTAZIONE AUTOMATICA</p>
+                                <h2 className="font-display" style={{ fontSize: "1.8rem", marginBottom: "0.4rem" }}>
+                                    Estrai dati partita da File o Immagini
+                                </h2>
+                                <p style={{ fontSize: "0.82rem", color: "var(--muted)", marginBottom: "0.85rem" }}>
+                                    Inserisci <strong>file</strong> (PDF, TXT, CSV, JSON) o <strong>immagini</strong> (foto/screenshot): l'AI estrae i dati e li inserisce nei dati della partita.
+                                </p>
+                                <div className="field-col" style={{ marginBottom: "0.85rem" }}>
+                                    <label>Gemini API Key (opzionale, salvata solo nel browser)</label>
+                                    <div style={{ display: "flex", gap: "0.45rem" }}>
+                                        <input
+                                            type="password"
+                                            className="field-input"
+                                            placeholder="AIza..."
+                                            value={geminiApiKey}
+                                            onChange={e => setGeminiApiKey(e.target.value)}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn-outline"
+                                            onClick={() => {
+                                                localStorage.setItem("scoutmeee_gemini_api_key", geminiApiKey.trim());
+                                                showToast("API Key salvata in locale.");
+                                            }}
+                                        >
+                                            Salva
+                                        </button>
+                                    </div>
+                                </div>
+                                <label
+                                    className={`ai-dropzone ${aiDragOver ? "dragover" : ""}`}
+                                    onDragOver={e => { e.preventDefault(); setAiDragOver(true); }}
+                                    onDragLeave={() => setAiDragOver(false)}
+                                    onDrop={e => {
+                                        e.preventDefault();
+                                        setAiDragOver(false);
+                                        const dropped = Array.from(e.dataTransfer.files || []);
+                                        if (dropped.length) setAiFiles(prev => [...prev, ...dropped]);
+                                    }}
+                                >
+                                    <div style={{ fontWeight: 700, color: "#fff", marginBottom: "0.25rem" }}>
+                                        Trascina qui File o Immagini oppure clicca per selezionare
+                                    </div>
+                                    <div style={{ fontSize: "0.76rem", color: "var(--muted)" }}>
+                                        Supportati entrambi: Immagini (JPG, PNG, WEBP) e File (PDF, TXT, CSV, JSON)
+                                    </div>
+                                    <input
+                                        type="file"
+                                        multiple
+                                        accept="image/*,.pdf,.txt,.csv,.json,.md"
+                                        style={{ display: "none" }}
+                                        onChange={e => {
+                                            const picked = Array.from(e.target.files || []);
+                                            if (picked.length) setAiFiles(prev => [...prev, ...picked]);
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </label>
+                                {aiFiles.length > 0 && (
+                                    <div className="ai-chip-row">
+                                        {aiFiles.map((f, idx) => (
+                                            <span key={`${f.name}-${idx}`} className="ai-chip">
+                                                <span>{f.type.startsWith("image/") ? "🖼️" : "📄"} {f.name}</span>
+                                                <button
+                                                    type="button"
+                                                    style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer", fontWeight: 700 }}
+                                                    onClick={() => setAiFiles(prev => prev.filter((_, i) => i !== idx))}
+                                                >
+                                                    ×
+                                                </button>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                                {aiStatus && (
+                                    <div className={`ai-status-bar ${aiStatus.type}`}>
+                                        {aiStatus.text}
+                                    </div>
+                                )}
+                                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1rem" }}>
+                                    <button type="button" className="btn-ghost" onClick={() => setAiModalOpen(false)}>
+                                        Chiudi
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn-cyan"
+                                        disabled={aiLoading || aiFiles.length === 0}
+                                        onClick={handleRunAiExtraction}
+                                    >
+                                        {aiLoading ? "⏳ Estrazione..." : "🤖 Estrai e compila partita"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {toastMsg && <div className="toast-banner">✅ {toastMsg}</div>}
+
                 </div>
             );
         }
         const root = ReactDOM.createRoot(document.getElementById("root"));
         root.render(<App />);
-    </script>
-</body>
-</html>
     </script>
 </body>
 </html>
